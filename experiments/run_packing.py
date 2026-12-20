@@ -1,0 +1,157 @@
+"""Main experiment: forecast-driven VM packing with host-level risk control.
+
+Usage:
+    python experiments/run_packing.py --data data/alibaba_5min.npz --out results/alibaba --seeds 0 1 2 3 4
+
+Split (by time, no leakage): first `train_days` days fit the forecasters, the next
+`cal_days` calibrate, the rest is the test period. All decisions are hourly.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from jcp.features import make_epochs  # noqa: E402
+from jcp.forecasters import HGBQuantile, LastPeak, MQMLP, RidgePeak  # noqa: E402
+import jcp.packing as jp  # noqa: E402
+from jcp.packing import (Policy, calibrate_host, calibrate_vm_cp, conformal_q, ffd,  # noqa: E402
+                         host_outcomes)
+
+Z90 = 1.2815515655446004
+
+
+def predict_all(model, epochs, req, homo=False):
+    out = []
+    for e in epochs:
+        m, u, s = model.predict(e, req)
+        m = np.maximum(m, 0)
+        u = np.maximum(u, m)
+        sigma = s if homo else s / Z90           # Gaussian scale for chance constraints
+        if homo:
+            s = s * Z90                          # comparable spread for host scores
+        out.append(dict(m=m, u=u, s=np.maximum(s, 1e-6), sigma=np.maximum(sigma, 1e-6),
+                        peak=e.peak, future=e.future, req=req[e.idx]))
+    return out
+
+
+def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_aware=True, gamma=0.005,
+               window=2000):
+    pol = Policy(kind, alpha)
+    vm_q = None
+    buf = None
+    if kind == "vm-cp":
+        vm_q = calibrate_vm_cp(preds_cal, alpha)
+    if kind in ("host-cp-sep", "jhc"):
+        pol.kvec, buf = calibrate_host(preds_cal, kind, alpha, packing_aware=packing_aware)
+    a_t = alpha
+    rows = []
+    for t, p in enumerate(preds_test):
+        if kind == "jhc" and aci:
+            pol.kvec = np.full(2, conformal_q(buf[-window:], float(np.clip(a_t, 1e-3, 0.5))))
+        cm, cv = pol.loads(p["m"], p["u"], p["s"], p["sigma"], p["req"], vm_q)
+        assign, nh, hm, hv = ffd(cm, cv, pol.k())
+        # host scores always use the forecaster's own m and s so ACI sees comparable scores
+        hm_s = np.zeros((nh, 2)); hv_s = np.zeros((nh, 2))
+        np.add.at(hm_s, assign, p["m"]); np.add.at(hv_s, assign, p["s"] ** 2)
+        A, over, sr, sj, util = host_outcomes(assign, nh, p["future"], hm_s, hv_s)
+        err = over.any(axis=1).mean()
+        if kind == "jhc" and aci:
+            buf = np.concatenate([buf, sj])
+            a_t = a_t + gamma * (alpha - err)
+        rows.append(dict(policy=name, alpha=alpha, epoch=t, n_vm=len(cm), hosts=nh,
+                         overflow=err, over_cpu=over[:, 0].mean(), over_mem=over[:, 1].mean(),
+                         util_cpu=util[:, 0].mean(), util_mem=util[:, 1].mean(),
+                         k=float(np.max(pol.k())) if np.isfinite(np.max(pol.k())) else np.nan))
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0])
+    ap.add_argument("--alphas", type=float, nargs="+", default=[0.01, 0.05, 0.1])
+    ap.add_argument("--train_days", type=float, default=4)
+    ap.add_argument("--cal_days", type=float, default=1)
+    ap.add_argument("--max_vms", type=int, default=0, help="subsample VMs (0 = all)")
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+
+    d = np.load(a.data)
+    Y, req, t0 = d["Y"], d["req"], int(d["t0"])
+    if "cap" in d:
+        jp.set_capacity(*d["cap"])
+    print("host capacity", jp.CAP)
+    if a.max_vms and len(Y) > a.max_vms:
+        sel = np.random.default_rng(123).choice(len(Y), a.max_vms, replace=False)
+        Y, req = Y[sel], req[sel]
+    steps_day = 288
+    epochs = make_epochs(Y, req, t0)
+    tr = [e for e in epochs if e.start < a.train_days * steps_day]
+    ca = [e for e in epochs if a.train_days * steps_day <= e.start < (a.train_days + a.cal_days) * steps_day]
+    te = [e for e in epochs if e.start >= (a.train_days + a.cal_days) * steps_day]
+    info = dict(n_vms=int(len(Y)), steps=int(Y.shape[1]), epochs_train=len(tr), epochs_cal=len(ca),
+                epochs_test=len(te), rows_train=int(sum(len(e.idx) for e in tr)),
+                mean_vms_test=float(np.mean([len(e.idx) for e in te])))
+    print(json.dumps(info))
+    json.dump(info, open(os.path.join(a.out, "split.json"), "w"), indent=1)
+
+    all_rows, acc_rows = [], []
+    for seed in a.seeds:
+        t = time.time()
+        models = {
+            "last-peak": LastPeak().fit(tr, req),
+            "ridge": RidgePeak().fit(tr, req),
+            "hgb-q": HGBQuantile(seed=seed).fit(tr, req),
+            "mq-mlp": MQMLP(seed=seed).fit(tr, req),
+        }
+        print(f"seed {seed}: models fitted in {time.time() - t:.0f}s", flush=True)
+        P = {}
+        for k, mdl in models.items():
+            homo = k in ("last-peak", "ridge")
+            P[k] = (predict_all(mdl, ca, req, homo), predict_all(mdl, te, req, homo))
+            # forecast accuracy on the test period (peak, fraction of request)
+            m = np.concatenate([p["m"] / p["req"] for p in P[k][1]])
+            u = np.concatenate([p["u"] / p["req"] for p in P[k][1]])
+            y = np.concatenate([p["peak"] / p["req"] for p in P[k][1]])
+            for r, rn in enumerate(["cpu", "mem"]):
+                acc_rows.append(dict(seed=seed, model=k, resource=rn,
+                                     mae=float(np.abs(y[:, r] - m[:, r]).mean()),
+                                     rmse=float(np.sqrt(((y[:, r] - m[:, r]) ** 2).mean())),
+                                     cover90=float((y[:, r] <= u[:, r]).mean()) if k in ("hgb-q", "mq-mlp") else np.nan))
+        configs = [
+            ("request", "request", "mq-mlp", {}),
+            ("point:last-peak", "point", "last-peak", {}),
+            ("point:mq-mlp", "point", "mq-mlp", {}),
+            ("vm-cp:mq-mlp", "vm-cp", "mq-mlp", {}),
+            ("gauss-cc:ridge", "gauss-cc", "ridge", {}),
+            ("gauss-cc:mq-mlp", "gauss-cc", "mq-mlp", {}),
+            ("host-cp-sep:mq-mlp", "host-cp-sep", "mq-mlp", {}),
+            ("jhc:mq-mlp", "jhc", "mq-mlp", dict(aci=True)),
+            ("jhc-noaci:mq-mlp", "jhc", "mq-mlp", {}),
+            ("jhc-randcal:mq-mlp", "jhc", "mq-mlp", dict(packing_aware=False)),
+            ("jhc:hgb-q", "jhc", "hgb-q", dict(aci=True)),
+            ("jhc:ridge", "jhc", "ridge", dict(aci=True)),
+        ]
+        for alpha in a.alphas:
+            for name, kind, fc, kw in configs:
+                if kind in ("request", "point") and alpha != a.alphas[0]:
+                    continue  # these do not depend on alpha
+                rows = run_policy(name, kind, P[fc][0], P[fc][1], alpha, **kw)
+                for r in rows:
+                    r["seed"] = seed
+                all_rows += rows
+        print(f"seed {seed}: done in {time.time() - t:.0f}s", flush=True)
+        pd.DataFrame(all_rows).to_csv(os.path.join(a.out, "epochs.csv"), index=False)
+        pd.DataFrame(acc_rows).to_csv(os.path.join(a.out, "forecast_accuracy.csv"), index=False)
+
+
+if __name__ == "__main__":
+    main()

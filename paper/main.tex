@@ -1,0 +1,130 @@
+%% DRAFT for the scholar's review and revision. Not for submission as is.
+%% Target: Future Generation Computer Systems (Elsevier), elsarticle template.
+%% Places that need the scholar's own input are marked [SCHOLAR INPUT: ...].
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\newtheorem{proposition}{Proposition}
+\journal{Future Generation Computer Systems}
+
+\begin{document}
+\begin{frontmatter}
+\title{Joint host-level conformal calibration for risk-controlled, forecast-driven VM packing}
+
+\author[lv]{Vijay Kumar Lakshetty\corref{cor1}}
+\ead{[SCHOLAR INPUT: corresponding e-mail]}
+\author[lv]{Javalkar Dinesh Kumar}
+\author[gc]{Manjeet Singh}
+\cortext[cor1]{Corresponding author}
+\address[lv]{Lingaya's Vidyapeeth, Faridabad, Haryana, India}
+\address[gc]{Government College Bhainswal Kalan, Sonipat, Haryana, India}
+%% [SCHOLAR INPUT: confirm the author list and order with the supervisors]
+
+\begin{abstract}
+%% ABSTRACT: written after the results are final.
+\end{abstract}
+
+\begin{keyword}
+cloud computing \sep VM consolidation \sep overcommitment \sep workload forecasting \sep conformal prediction \sep uncertainty quantification
+\end{keyword}
+\end{frontmatter}
+
+\section{Introduction}
+\label{sec:intro}
+
+Cloud providers reserve capacity by request, yet the resources that virtual machines (VMs) and containers actually use are usually far below what they reserve. Overcommitment, placing more requested capacity on a host than it physically has, recovers this slack, but it trades machines for risk: when co-located VMs peak together, the host runs out of CPU or memory and service quality drops. A practical overcommitment policy therefore needs two things at once: a forecast of each VM's future usage, and a rule that turns those forecasts into a packing decision whose risk of host overload is controlled.
+
+Forecasting cloud workloads has a long literature, recently surveyed and benchmarked by Saxena et al.~\cite{saxena2023}, and newer models compete mainly on point accuracy and efficiency~\cite{chen2025fremer,wen2024temposcale,wu2026prism}. Accuracy alone does not make a good provisioning decision, however, and recent work evaluates forecasters by what they enable downstream~\cite{zhang2026cloudcons}. Three lines of work add calibrated uncertainty: conformal intervals for VM right-sizing~\cite{majd2026rsr}, asymmetric upper-bound calibration of CPU forecasts~\cite{jin2026ratimemixer}, and online conformal calibration with a violation budget for horizontal autoscaling~\cite{liu2026bacc}. These methods calibrate one signal at a time: one resource of one VM or one service. Packing, by contrast, fails at the level of a \emph{host}, when the \emph{sum} of several VMs' usage exceeds capacity in \emph{any} resource. Summing per-VM bounds is valid but wasteful, because VM peaks rarely coincide; splitting the risk budget across resources (Bonferroni) ignores that CPU and memory overflow tend to occur on the same busy hosts; and Gaussian chance constraints~\cite{cohen2019overcommit} rely on distributional assumptions that bursty cloud workloads violate.
+
+This paper calibrates the quantity that actually determines failure. We define a \emph{joint host-level score}: the largest standardised excess, over resources, of a host's realised aggregate peak above the sum of its VMs' median forecasts. A host that satisfies a simple packing constraint with multiplier $k$ can overflow only if its score exceeds $k$, so choosing $k$ as a conformal quantile of the score bounds the host overflow probability by a chosen risk level $\alpha$. Because a packing algorithm selects which VMs share a host, we compute calibration scores on hosts packed by the policy itself, and we use adaptive conformal inference~\cite{gibbs2021aci} to keep the realised overflow rate on target as workloads drift.
+
+The contributions are:
+\begin{enumerate}
+\item A joint host-level conformal calibration (JHC) for multi-resource VM packing, with a distribution-free bound on the probability that a host overflows in any resource (Section~\ref{sec:method}).
+\item Packing-aware calibration and online adaptation that keep the guarantee meaningful when the packer itself chooses host groups and workloads drift.
+\item A multi-output quantile forecaster of CPU and memory peaks whose median and spread feed the packing constraint.
+\item An evaluation on the Alibaba 2018 and Google 2019 cluster traces against request-based packing, point-forecast packing, per-VM conformal bounds, Gaussian chance constraints and per-resource host-level conformal calibration, with ablations (Section~\ref{sec:results}).
+\end{enumerate}
+%% [SCHOLAR INPUT: one or two sentences linking this paper to the thesis and to the earlier conference paper on cloud workload prediction]
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Workload forecasting for cloud resource management}
+Saxena et al.~\cite{saxena2023} classify machine-learning workload predictors into five families and compare them on common traces. Recent models target periodicity and efficiency in the frequency domain~\cite{chen2025fremer}, combine short- and long-term information~\cite{wen2024temposcale}, or decompose volatile GPU workloads into reusable primitives~\cite{wu2026prism}. Time-series foundation models are an appealing zero-shot alternative, but on cloud data several were outperformed by simple linear baselines~\cite{toner2025fm}. Our forecaster is deliberately simple; the contribution lies in how its output is calibrated and used.
+
+\paragraph{Forecasting for decisions}
+Forecast-then-optimise pipelines for consolidation are now benchmarked by their decisions rather than their errors~\cite{zhang2026cloudcons}. Decision-focused and closed-loop learning~\cite{jiao2026cdfl}, meta-reinforcement learning for predictive autoscaling~\cite{xue2022meta}, and hierarchical forecasting with Bayesian decision-making~\cite{luo2024twostage} couple prediction and action more tightly. Uncertainty-aware forecasting with transfer learning has also been studied for cloud workloads~\cite{rossi2025uncertainty}.
+
+\paragraph{Calibrated bounds for provisioning}
+RSR~\cite{majd2026rsr} builds conformal intervals of VM CPU usage on Azure traces to recommend VM sizes; memory is not forecast. RA-TimeMixer~\cite{jin2026ratimemixer} calibrates an asymmetric upper bound of machine CPU usage, without finite-sample coverage. BACC~\cite{liu2026bacc} calibrates any forecaster online and paces a service-level violation budget when sizing replicas. Each calibrates a single demand signal. Overcommitment with chance constraints was formalised as stochastic bin packing by Cohen et al.~\cite{cohen2019overcommit}, using distributional assumptions on usage. JHC differs from all of these by calibrating the joint, multi-resource overflow event of a host directly.
+
+\paragraph{Conformal prediction}
+Split conformal prediction gives finite-sample coverage for exchangeable data~\cite{angelopoulos2023gentle}; conformalised quantile regression adapts interval width to the input~\cite{romano2019cqr}; and adaptive conformal inference keeps long-run coverage under distribution shift~\cite{gibbs2021aci}.
+
+\section{Problem and method}
+\label{sec:method}
+
+\subsection{Setting}
+Time is divided into hourly decision epochs. At epoch $t$, a set $V_t$ of active VMs must be placed on identical hosts with capacity $C=(C^{\mathrm{cpu}},C^{\mathrm{mem}})$. VM $i$ has a request $q_i\in\mathbb{R}^2_{+}$ and, during the epoch, a usage path $y_{i,\tau}\in\mathbb{R}^2_{+}$ at five-minute steps $\tau=1,\dots,H$. A placement assigns each VM to one host. Host $h$ with VM set $G_h$ \emph{overflows} if its realised aggregate peak exceeds capacity in any resource:
+\begin{equation}
+A_h^r=\max_{\tau}\sum_{i\in G_h} y_{i,\tau}^r, \qquad \text{overflow}_h=\mathbb{1}\{\exists r: A_h^r> C^r\}.
+\end{equation}
+The goal is to use as few hosts as possible while keeping $\Pr(\text{overflow}_h)\le\alpha$ for a target risk level $\alpha$.
+
+\subsection{Multi-output quantile forecaster}
+For each VM, a multilayer perceptron maps the last six hours of CPU and memory usage (as fractions of the request), summary statistics and time of day to the median $m_i^r$ and the 0.9-quantile $u_i^r$ of the next-hour peak of each resource, with $u\ge m$ enforced by a softplus offset. It is trained with the pinball loss on both quantiles and both resources at once. The spread $s_i^r=u_i^r-m_i^r$ is a per-VM, per-resource scale of uncertainty.
+
+\subsection{Joint host-level score and packing constraint}
+For a host $h$, let $M_h^r=\sum_{i\in G_h}m_i^r$ and $S_h^r=\big(\sum_{i\in G_h}(s_i^r)^2\big)^{1/2}$. The joint host-level score is
+\begin{equation}
+\label{eq:score}
+\sigma_h=\max_{r\in\{\mathrm{cpu},\mathrm{mem}\}}\frac{A_h^r-M_h^r}{S_h^r}.
+\end{equation}
+The packer admits VM $i$ to host $h$ only if, for both resources,
+\begin{equation}
+\label{eq:constraint}
+M_h^r+m_i^r+k\,\big((S_h^r)^2+(s_i^r)^2\big)^{1/2}\le C^r .
+\end{equation}
+
+\begin{proposition}
+If every host satisfies~\eqref{eq:constraint} for its final VM set and $\sigma_h\le k$, then host $h$ does not overflow. Consequently $\Pr(\text{overflow}_h)\le\Pr(\sigma_h>k)$.
+\end{proposition}
+\begin{proof}
+If $\sigma_h\le k$ then $A_h^r\le M_h^r+kS_h^r\le C^r$ for every $r$.
+\end{proof}
+
+Let $\sigma_1,\dots,\sigma_n$ be scores of calibration hosts and $k=\sigma_{(\lceil(n+1)(1-\alpha)\rceil)}$. If a test host's score is exchangeable with the calibration scores, then $\Pr(\sigma_h>k)\le\alpha$~\cite{angelopoulos2023gentle}, and so the host overflow probability is at most $\alpha$. The single score covers both resources jointly, so no part of the risk budget is spent on a Bonferroni split.
+
+\subsection{Packing-aware calibration and online adaptation}
+Exchangeability is plausible only if calibration hosts are formed the way test hosts are. We therefore pack the calibration epochs with First-Fit Decreasing under~\eqref{eq:constraint}, compute the scores of the resulting hosts, set $k$ to their conformal quantile, and repeat this fixed-point step three times. During operation, workloads drift, so we apply adaptive conformal inference~\cite{gibbs2021aci}: after each epoch, with realised host overflow fraction $e_t$, the working level is updated as $\alpha_{t+1}=\alpha_t+\gamma(\alpha-e_t)$ and $k_{t+1}$ is the $(1-\alpha_{t+1})$ conformal quantile of the most recent $W$ host scores. We use $\gamma=0.005$ and $W=2000$.
+%% [SCHOLAR INPUT: algorithm box to be added after results are final]
+
+\section{Experimental setup}
+\label{sec:setup}
+%% Filled in from experiments/run_packing.py once results are final.
+
+\section{Results}
+\label{sec:results}
+%% Filled in from results/*/summary.md.
+
+\section{Discussion and limitations}
+\label{sec:discussion}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+\section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
+During the preparation of this work the authors used Claude (Anthropic) to search and summarise the literature, write and run the experiment code, and draft parts of the manuscript. After using this tool, the authors reviewed, verified and edited the content as needed and take full responsibility for the content of the published article.
+%% [SCHOLAR INPUT: keep this statement accurate to how the work was finally done]
+
+\section*{Code and data availability}
+Code: [SCHOLAR INPUT: public repository link at submission]. Data: Alibaba cluster-trace-v2018 and Google cluster-data 2019, both public.
+
+\bibliographystyle{elsarticle-num}
+\bibliography{refs}
+\end{document}
