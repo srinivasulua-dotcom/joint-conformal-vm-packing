@@ -22,7 +22,9 @@ SHOW = {  # policy -> (label, colour, marker)
     "vm-cp:hgb-q": ("Per-VM conformal", "#1F77B4", "^"),
     "gauss-cc:mq-mlp": ("Gaussian chance constr.", "#2CA02C", "D"),
     "jhc-randcal:hgb-q": ("JHC, random-group calib.", "#9467BD", "v"),
+    "ctrl:hgb-q": ("Feedback controller", "#E69F00", "P"),
 }
+TRACES = [("google2011", "Google 2011"), ("google2019", "Google 2019"), ("alibaba", "Alibaba 2018")]
 
 
 def load(ds):
@@ -41,7 +43,7 @@ def summary(ep, pol, a):
 
 
 def main(draw=True):
-    data = {ds: load(ds) for ds in ["alibaba", "google2011"]}
+    data = {ds: load(ds) for ds, _ in TRACES}
     alphas = sorted(data["alibaba"].alpha.unique())
     rows = []
     for ds, ep in data.items():
@@ -58,7 +60,7 @@ def main(draw=True):
     return T, alphas
 
 
-MAIN = ["jhc:hgb-q", "host-cp-sep:hgb-q", "vm-cp:hgb-q", "gauss-cc:mq-mlp"]
+MAIN = ["jhc:hgb-q", "host-cp-sep:hgb-q", "ctrl:hgb-q", "vm-cp:hgb-q", "gauss-cc:mq-mlp"]
 
 
 def draw_main(T, alphas, path=None):
@@ -67,10 +69,10 @@ def draw_main(T, alphas, path=None):
                          "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 8,
                          "axes.spines.top": False, "axes.spines.right": False,
                          "legend.frameon": False, "savefig.dpi": 400, "savefig.bbox": "tight"})
-    fig, axes = plt.subplots(2, 2, figsize=(7.2, 4.6), sharex=True)
+    fig, axes = plt.subplots(2, len(TRACES), figsize=(7.2, 4.8), sharex=True)
     xs = np.arange(len(alphas))
-    off = np.linspace(-0.18, 0.18, len(MAIN))
-    for j, (ds, name) in enumerate([("google2011", "Google 2011"), ("alibaba", "Alibaba 2018")]):
+    off = np.linspace(-0.24, 0.24, len(MAIN))
+    for j, (ds, name) in enumerate(TRACES):
         top, bot = axes[0, j], axes[1, j]
         top.plot(xs, alphas, color="#9A9A9A", lw=1, ls="--", zorder=1, label="target α")
         for k, pol in enumerate(MAIN):

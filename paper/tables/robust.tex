@@ -1,0 +1,50 @@
+\begin{table*}[p]
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{Robustness: mixed host shapes drawn from each Google cell's machine population, and incremental placement (VMs stay on their host unless the constraint is violated; at most 2\% of VMs migrated per epoch to drain hosts). Saved: capacity saved relative to request-based packing in the same setting. Columns as in Table~\ref{tab:main}.}
+\label{tab:robust}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} & \multicolumn{2}{c}{$\alpha=0.1$}\\
+Policy & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\%\\\midrule
+\multicolumn{7}{l}{\textbf{Google 2011, mixed host shapes}}\\
+Request & 3.16 & 0.0 & 3.16 & 0.0 & 3.16 & 0.0\\
+Gauss-CC, MQ-MLP & \textit{20.93} & 52.5 & \textit{30.12} & 54.1 & \textit{35.84} & 54.9\\
+VM-CP & 0.79 & 37.2 & 2.24 & 49.5 & 2.60 & 50.6\\
+Host-CP-sep & 0.68 & 47.4 & 3.61 & 54.6 & 6.89 & 56.1\\
+JHC & 0.76 & 46.4 & 3.79 & 54.6 & 7.90 & 56.1\\
+Feedback controller & 1.05 & 49.7 & 5.12 & 55.4 & 10.07 & 56.6\\
+\midrule
+\multicolumn{7}{l}{\textbf{Google 2019, mixed host shapes}}\\
+Request & 1.67 & 0.0 & 1.67 & 0.0 & 1.67 & 0.0\\
+Gauss-CC, MQ-MLP & \textit{2.50} & 50.8 & 4.20 & 52.0 & 5.62 & 52.6\\
+VM-CP & 0.20 & 29.5 & 0.42 & 45.3 & 0.46 & 46.3\\
+Host-CP-sep & 0.68 & 51.7 & 2.95 & 54.5 & 5.56 & 55.5\\
+JHC & 0.62 & 51.8 & 3.33 & 54.5 & 6.93 & 55.8\\
+Feedback controller & 0.99 & 51.6 & 4.45 & 54.4 & 7.49 & 55.5\\
+\midrule
+\multicolumn{7}{l}{\textbf{Google 2011, mixed hosts, incremental}}\\
+Request & 2.78 & 0.0 & 2.78 & 0.0 & 2.78 & 0.0\\
+Gauss-CC, MQ-MLP & \textit{6.02} & 50.6 & \textit{9.57} & 52.5 & \textit{12.20} & 53.2\\
+VM-CP & 0.25 & 35.4 & 0.68 & 48.3 & 0.73 & 49.1\\
+Host-CP-sep & 0.23 & 45.4 & 1.02 & 53.7 & 1.98 & 55.1\\
+JHC & 0.29 & 47.2 & 1.14 & 54.1 & 2.26 & 55.4\\
+Feedback controller & 0.99 & 53.3 & 4.51 & 56.3 & 6.71 & 57.3\\
+\midrule
+\multicolumn{7}{l}{\textbf{Google 2019, mixed hosts, incremental}}\\
+Request & 1.69 & 0.0 & 1.69 & 0.0 & 1.69 & 0.0\\
+Gauss-CC, MQ-MLP & \textit{1.25} & 50.3 & 1.57 & 51.9 & 2.75 & 52.9\\
+VM-CP & 0.11 & 28.0 & 0.21 & 44.1 & 0.21 & 45.4\\
+Host-CP-sep & 0.44 & 53.3 & 1.68 & 55.8 & 3.36 & 57.1\\
+JHC & 0.39 & 53.1 & 1.73 & 55.9 & 4.11 & 57.3\\
+Feedback controller & 0.95 & 54.6 & 2.97 & 56.2 & 3.69 & 56.5\\
+\midrule
+\multicolumn{7}{l}{\textbf{Alibaba 2018, incremental}}\\
+Request & 0.00 & 0.0 & 0.00 & 0.0 & 0.00 & 0.0\\
+Gauss-CC, MQ-MLP & 0.08 & 69.1 & 0.10 & 69.1 & 0.21 & 69.1\\
+VM-CP & 0.02 & 67.8 & 0.06 & 67.9 & 0.07 & 67.9\\
+Host-CP-sep & 0.18 & 69.2 & 0.66 & 69.6 & 1.27 & 69.7\\
+JHC & 0.18 & 69.2 & 0.48 & 69.5 & 0.97 & 69.6\\
+Feedback controller & 0.71 & 69.6 & 1.06 & 69.6 & 0.91 & 69.6\\
+\bottomrule
+\end{tabular}
+\end{table*}

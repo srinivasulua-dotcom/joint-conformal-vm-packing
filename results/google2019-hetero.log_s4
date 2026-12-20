@@ -1,0 +1,9 @@
+site-packages/sklearn/linear_model/_ridge.py:230: LinAlgWarning: An ill-conditioned matrix detected: slice 0 has rcond = 1.7917399119937727e-08.
+  return linalg.solve(A, b, assume_a="pos", overwrite_a=overwrite_a)
+site-packages/sklearn/linear_model/_ridge.py:230: LinAlgWarning: An ill-conditioned matrix detected: slice 0 has rcond = 1.7917399119937727e-08.
+  return linalg.solve(A, b, assume_a="pos", overwrite_a=overwrite_a)
+fleet shapes [[0.591796875, 0.33349609375], [1.0, 0.5], [0.708984375, 0.33349609375], [0.38671875, 0.33349609375], [0.38671875, 0.166748046875], [1.0, 1.0], [0.708984375, 0.6669921875], [0.591796875, 0.166748046875], [0.958984375, 0.5]] shares [0.339, 0.169, 0.143, 0.112, 0.068, 0.065, 0.049, 0.037, 0.018]
+host capacity [0.591797 0.333496]
+{"n_vms": 4000, "steps": 2304, "epochs_train": 90, "epochs_cal": 24, "epochs_test": 72, "rows_train": 337934, "mean_vms_test": 3571.8888888888887}
+seed 4: models fitted in 102s
+seed 4: done in 218s

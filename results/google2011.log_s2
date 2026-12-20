@@ -1,0 +1,8 @@
+site-packages/sklearn/linear_model/_ridge.py:230: LinAlgWarning: An ill-conditioned matrix detected: slice 0 has rcond = 1.282671391322765e-08.
+  return linalg.solve(A, b, assume_a="pos", overwrite_a=overwrite_a)
+site-packages/sklearn/linear_model/_ridge.py:230: LinAlgWarning: An ill-conditioned matrix detected: slice 0 has rcond = 1.282671391322765e-08.
+  return linalg.solve(A, b, assume_a="pos", overwrite_a=overwrite_a)
+host capacity [0.5    0.4995]
+{"n_vms": 3319, "steps": 2304, "epochs_train": 90, "epochs_cal": 24, "epochs_test": 72, "rows_train": 295549, "mean_vms_test": 3302.9583333333335}
+seed 2: models fitted in 117s
+seed 2: done in 438s

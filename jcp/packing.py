@@ -26,7 +26,8 @@ from __future__ import annotations
 import numpy as np
 from scipy.stats import norm
 
-CAP = np.array([96.0, 100.0])  # host capacity (cores, memory units); set per dataset
+CAP = np.array([96.0, 100.0])  # reference host capacity (cores, memory units); set per dataset
+FLEET = None  # optional [L,2] cyclic sequence of host shapes opened in turn (heterogeneous hosts)
 
 
 def set_capacity(cpu, mem):
@@ -34,41 +35,157 @@ def set_capacity(cpu, mem):
     CAP = np.array([float(cpu), float(mem)])
 
 
-def ffd(size_m, size_v, k, cap=None):
-    """First-Fit Decreasing. size_m [n,2] central loads, size_v [n,2] variance-like terms, k [2]."""
-    cap = CAP if cap is None else cap
-    n = len(size_m)
-    order = np.argsort(-(size_m / cap).max(axis=1))
-    hm = np.zeros((n, 2))
-    hv = np.zeros((n, 2))
-    assign = np.empty(n, dtype=np.int64)
-    nh = 0
-    for i in order:
+def set_fleet(shapes, shares, length=200, seed=0):
+    """Heterogeneous hosts: new hosts take shapes from a fixed shuffled sequence with the given shares."""
+    global FLEET
+    if shapes is None:
+        FLEET = None
+        return
+    shares = np.asarray(shares, float) / np.sum(shares)
+    counts = np.floor(shares * length).astype(int)
+    counts[np.argsort(-(shares * length - counts))[: length - counts.sum()]] += 1
+    seq = np.repeat(np.arange(len(shapes)), counts)
+    np.random.default_rng(seed).shuffle(seq)
+    FLEET = np.asarray(shapes, float)[seq]
+
+
+def host_caps(n, start=0):
+    """Capacities of hosts start..start+n-1 in opening order."""
+    if FLEET is None:
+        return np.tile(CAP, (n, 1))
+    return FLEET[(start + np.arange(n)) % len(FLEET)]
+
+
+def new_host_cap(opened, m, v, k):
+    """Shape of the next host to open: the next shape in the fleet sequence, unless the VM alone
+    would violate the constraint on it; then the smallest fleet shape on which it fits (or the largest)."""
+    cap = host_caps(1, opened)[0]
+    if FLEET is None or np.all(m + k * np.sqrt(v) <= cap):
+        return cap
+    shapes = np.unique(FLEET, axis=0)
+    shapes = shapes[np.argsort(shapes.sum(axis=1))]
+    fit = [c for c in shapes if np.all(m + k * np.sqrt(v) <= c)]
+    return fit[0] if fit else shapes[-1]
+
+
+def first_fit(items, size_m, size_v, k, assign, hm, hv, caps, nh, opened):
+    """Place `items` (in the given order) first-fit into open hosts, opening new ones as needed.
+    hm, hv, caps are preallocated [n_max,2]; returns the new host count and opened-host counter."""
+    for i in items:
         if nh:
             fm = hm[:nh] + size_m[i]
             fv = hv[:nh] + size_v[i]
-            ok = np.all(fm + k * np.sqrt(fv) <= cap, axis=1)
+            ok = np.all(fm + k * np.sqrt(fv) <= caps[:nh], axis=1)
             j = int(np.argmax(ok)) if ok.any() else -1
         else:
             j = -1
         if j < 0:
             j = nh
+            caps[j] = new_host_cap(opened, size_m[i], size_v[i], k)
+            opened += 1
             nh += 1
         hm[j] += size_m[i]
         hv[j] += size_v[i]
         assign[i] = j
-    return assign, nh, hm[:nh], hv[:nh]
+    return nh, opened
 
 
-def host_outcomes(assign, nh, future, hm, hv):
+def ffd(size_m, size_v, k, cap=None):
+    """First-Fit Decreasing from scratch. size_m [n,2] central loads, size_v [n,2] variance-like terms, k [2].
+    Returns assign, nh, hm, hv, caps (capacity of each opened host)."""
+    n = len(size_m)
+    order = np.argsort(-(size_m / CAP).max(axis=1))
+    hm = np.zeros((n, 2)); hv = np.zeros((n, 2)); caps = np.zeros((n, 2))
+    assign = np.empty(n, dtype=np.int64)
+    nh, _ = first_fit(order, size_m, size_v, k, assign, hm, hv, caps, 0, 0)
+    return assign, nh, hm[:nh], hv[:nh], caps[:nh]
+
+
+class Incremental:
+    """Incremental placement across epochs: VMs stay on their host unless the host violates the
+    packing constraint under the new forecasts; then the largest VMs are evicted (migrated) until it
+    fits. New and evicted VMs are placed first-fit decreasing into open hosts, then new hosts. Empty
+    hosts are closed. Host shapes persist for the life of a host."""
+
+    def __init__(self, budget=0.02):
+        self.where = {}      # vm id -> host key
+        self.cap = {}        # host key -> capacity
+        self.opened = 0
+        self.budget = budget  # consolidation: at most this fraction of VMs migrated per epoch to drain hosts
+
+    def step(self, ids, size_m, size_v, k):
+        n = len(ids)
+        keys = sorted({self.where[v] for v in ids if v in self.where})
+        hidx = {h: j for j, h in enumerate(keys)}
+        nmax = len(keys) + n
+        hm = np.zeros((nmax, 2)); hv = np.zeros((nmax, 2)); caps = np.zeros((nmax, 2))
+        for h, j in hidx.items():
+            caps[j] = self.cap[h]
+        assign = np.full(n, -1, dtype=np.int64)
+        for i, v in enumerate(ids):
+            if v in self.where:
+                assign[i] = hidx[self.where[v]]
+        stay = assign >= 0
+        np.add.at(hm, assign[stay], size_m[stay]); np.add.at(hv, assign[stay], size_v[stay])
+        nh = len(keys)
+        migrated = 0
+        bad = np.where(np.any(hm[:nh] + k * np.sqrt(hv[:nh]) > caps[:nh], axis=1))[0]
+        for j in bad:
+            mem = np.where(assign == j)[0]
+            mem = mem[np.argsort(-(size_m[mem] / caps[j]).max(axis=1))]
+            for i in mem:
+                if np.all(hm[j] + k * np.sqrt(np.maximum(hv[j], 0)) <= caps[j]):
+                    break
+                hm[j] -= size_m[i]; hv[j] -= size_v[i]; assign[i] = -1; migrated += 1
+        todo = np.where(assign < 0)[0]
+        todo = todo[np.argsort(-(size_m[todo] / CAP).max(axis=1))]
+        nh, self.opened = first_fit(todo, size_m, size_v, k, assign, hm, hv, caps, nh, self.opened)
+        # consolidation: drain the emptiest hosts into the others while the migration budget lasts
+        left = int(self.budget * n)
+        load = (hm[:nh] / caps[:nh]).max(axis=1)
+        for j in np.argsort(load):
+            mem = np.where(assign == j)[0]
+            if len(mem) == 0 or len(mem) > left:
+                continue
+            trial_m, trial_v = hm.copy(), hv.copy()
+            trial_m[j] = np.inf  # host j is not a target
+            dest = []
+            for i in mem[np.argsort(-(size_m[mem] / CAP).max(axis=1))]:
+                ok = np.all(trial_m[:nh] + size_m[i] + k * np.sqrt(trial_v[:nh] + size_v[i]) <= caps[:nh], axis=1)
+                if not ok.any():
+                    dest = None
+                    break
+                t = int(np.argmax(ok))
+                trial_m[t] += size_m[i]; trial_v[t] += size_v[i]; dest.append((i, t))
+            if dest is None:
+                continue
+            for i, t in dest:
+                hm[t] += size_m[i]; hv[t] += size_v[i]; assign[i] = t
+            hm[j] = 0; hv[j] = 0
+            migrated += len(mem); left -= len(mem)
+        # compact: drop empty hosts, remember host shapes under persistent keys
+        used = np.unique(assign)
+        newkey = {}
+        for j in used:
+            h = keys[j] if j < len(keys) else ("h", self.opened, int(j))
+            newkey[j] = h
+            self.cap[h] = caps[j].copy()
+        remap = {j: r for r, j in enumerate(used)}
+        self.where = {v: newkey[assign[i]] for i, v in enumerate(ids)}
+        a2 = np.array([remap[j] for j in assign], dtype=np.int64)
+        return a2, len(used), hm[used], hv[used], caps[used], migrated
+
+
+def host_outcomes(assign, nh, future, hm, hv, caps=None):
     """Realised aggregate peak per host and resource; overflow flags; joint and per-resource scores."""
+    caps = host_caps(nh) if caps is None else caps
     agg = np.zeros((nh, future.shape[1], 2))
     np.add.at(agg, assign, future)
     A = agg.max(axis=1)                    # [nh, 2]
-    over = A > CAP                          # [nh, 2]
+    over = A > caps                         # [nh, 2]
     g = np.sqrt(np.maximum(hv, 1e-12))
     score_r = (A - hm) / g                  # per-resource host score
-    util = agg.mean(axis=1) / CAP           # mean utilisation over the hour
+    util = agg.mean(axis=1) / caps          # mean utilisation over the hour
     return A, over, score_r, score_r.max(axis=1), util
 
 
@@ -102,7 +219,7 @@ class Policy:
     def k(self):
         if self.kind == "gauss-cc":
             return np.full(2, norm.ppf(1 - self.alpha / 2))
-        if self.kind in ("host-cp-sep", "jhc", "jhc-shared"):
+        if self.kind in ("host-cp-sep", "jhc", "jhc-shared", "ctrl"):
             return self.kvec
         return np.zeros(2)
 
@@ -119,7 +236,7 @@ def joint_scores(sr, lam):
     return ((sr - mu) / sc).max(axis=1)
 
 
-def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None, group=40):
+def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None, group=40, mode="fresh"):
     """Calibrate host multipliers k on calibration epochs.
 
     kind:
@@ -138,16 +255,24 @@ def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None,
     lam = (np.zeros(2), np.ones(2))
     for _ in range(iters if packing_aware else 1):
         Sr = []
+        inc = Incremental() if (packing_aware and mode == "incremental") else None
         for p in cal_pred:
+            if inc is not None:
+                a, nh, hm, hv, caps_i, _ = inc.step(p["ids"], p["m"], p["s"] ** 2, k)
+                _, _, sr, _, _ = host_outcomes(a, nh, p["future"], hm, hv, caps_i)
+                Sr.append(sr)
+                continue
             if packing_aware:
-                a, nh, hm, hv = ffd(p["m"], p["s"] ** 2, k)
+                a, nh, hm, hv, caps = ffd(p["m"], p["s"] ** 2, k)
             else:
                 n = len(p["m"])
                 a = rng.permutation(n) % max(1, n // group)
                 nh = a.max() + 1
                 hm = np.zeros((nh, 2)); hv = np.zeros((nh, 2))
                 np.add.at(hm, a, p["m"]); np.add.at(hv, a, p["s"] ** 2)
-            _, _, sr, _, _ = host_outcomes(a, nh, p["future"], hm, hv)
+            if not packing_aware:
+                caps = np.tile(CAP, (nh, 1))
+            _, _, sr, _, _ = host_outcomes(a, nh, p["future"], hm, hv, caps)
             Sr.append(sr)
         Sr = np.concatenate(Sr)
         if kind == "jhc":

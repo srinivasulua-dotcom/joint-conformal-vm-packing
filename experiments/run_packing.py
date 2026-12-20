@@ -37,35 +37,56 @@ def predict_all(model, epochs, req, homo=False):
         if homo:
             s = s * Z90                          # comparable spread for host scores
         out.append(dict(m=m, u=u, s=np.maximum(s, 1e-6), sigma=np.maximum(sigma, 1e-6),
-                        peak=e.peak, future=e.future, req=req[e.idx]))
+                        peak=e.peak, future=e.future, req=req[e.idx], ids=e.idx))
     return out
 
 
 def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_aware=True, gamma=0.005,
-               window=2000):
+               window=2000, mode="fresh", eta=0.05):
     pol = Policy(kind, alpha)
+    inc = jp.Incremental() if mode == "incremental" else None
     vm_q = None
     buf = None
     if kind == "vm-cp":
         vm_q = calibrate_vm_cp(preds_cal, alpha)
     if kind in ("host-cp-sep", "jhc", "jhc-shared"):
-        pol.kvec, buf, lam = calibrate_host(preds_cal, kind, alpha, packing_aware=packing_aware)
+        pol.kvec, buf, lam = calibrate_host(preds_cal, kind, alpha, packing_aware=packing_aware, mode=mode)
+    if kind == "ctrl":
+        # Online feedback controller (no conformal calibration): one margin multiplier for both
+        # resources, updated multiplicatively from the realised host overflow fraction so that the
+        # long-run rate tracks alpha. Warm-started by running it over the calibration epochs.
+        pol.kvec = np.full(2, 1.0)
+        warm = jp.Incremental() if mode == "incremental" else None
+        for p in preds_cal:
+            if warm is None:
+                a_, nh_, hm_, hv_, caps_ = ffd(p["m"], p["s"] ** 2, pol.kvec)
+            else:
+                a_, nh_, hm_, hv_, caps_, _ = warm.step(p["ids"], p["m"], p["s"] ** 2, pol.kvec)
+            _, ov_, _, _, _ = host_outcomes(a_, nh_, p["future"], hm_, hv_, caps_)
+            pol.kvec = np.clip(pol.kvec * np.exp(eta * (ov_.any(axis=1).mean() - alpha) / alpha), 0.0, 50.0)
     a_t = alpha
     rows = []
     for t, p in enumerate(preds_test):
         if kind in ("jhc", "jhc-shared") and aci:
             pol.kvec = lam[0] + conformal_q(buf[-window:], float(np.clip(a_t, 1e-3, 0.5))) * lam[1]
         cm, cv = pol.loads(p["m"], p["u"], p["s"], p["sigma"], p["req"], vm_q)
-        assign, nh, hm, hv = ffd(cm, cv, pol.k())
+        migrated = 0
+        if inc is None:
+            assign, nh, hm, hv, caps = ffd(cm, cv, pol.k())
+        else:
+            assign, nh, hm, hv, caps, migrated = inc.step(p["ids"], cm, cv, pol.k())
         # host scores always use the forecaster's own m and s so ACI sees comparable scores
         hm_s = np.zeros((nh, 2)); hv_s = np.zeros((nh, 2))
         np.add.at(hm_s, assign, p["m"]); np.add.at(hv_s, assign, p["s"] ** 2)
-        A, over, sr, sj, util = host_outcomes(assign, nh, p["future"], hm_s, hv_s)
+        A, over, sr, sj, util = host_outcomes(assign, nh, p["future"], hm_s, hv_s, caps)
         err = over.any(axis=1).mean()
+        if kind == "ctrl":
+            pol.kvec = np.clip(pol.kvec * np.exp(eta * (err - alpha) / alpha), 0.0, 50.0)
         if kind in ("jhc", "jhc-shared") and aci:
             buf = np.concatenate([buf, joint_scores(sr, lam)])
             a_t = a_t + gamma * (alpha - err)
         rows.append(dict(policy=name, alpha=alpha, epoch=t, n_vm=len(cm), hosts=nh,
+                         cap_units=float((caps / jp.CAP).mean(axis=1).sum()), migrated=migrated / len(cm),
                          overflow=err, over_cpu=over[:, 0].mean(), over_mem=over[:, 1].mean(),
                          util_cpu=util[:, 0].mean(), util_mem=util[:, 1].mean(),
                          k=float(np.max(pol.k())) if np.isfinite(np.max(pol.k())) else np.nan))
@@ -82,6 +103,10 @@ def main():
     ap.add_argument("--cal_days", type=float, default=1)
     ap.add_argument("--max_vms", type=int, default=0, help="subsample VMs (0 = all)")
     ap.add_argument("--tag", default="", help="suffix for output files (to run seeds in parallel)")
+    ap.add_argument("--mode", choices=["fresh", "incremental"], default="fresh",
+                    help="fresh: re-pack every epoch; incremental: keep placements, migrate only on violation")
+    ap.add_argument("--hetero", action="store_true", help="heterogeneous hosts from fleet_shapes/fleet_shares in the npz")
+    ap.add_argument("--configs", default="all", help="all | core (skip forecaster and ablation variants)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
@@ -89,6 +114,9 @@ def main():
     Y, req, t0 = d["Y"], d["req"], int(d["t0"])
     if "cap" in d:
         jp.set_capacity(*d["cap"])
+    if a.hetero:
+        jp.set_fleet(d["fleet_shapes"], d["fleet_shares"])
+        print("fleet shapes", d["fleet_shapes"].tolist(), "shares", d["fleet_shares"].round(3).tolist())
     print("host capacity", jp.CAP)
     if a.max_vms and len(Y) > a.max_vms:
         sel = np.random.default_rng(123).choice(len(Y), a.max_vms, replace=False)
@@ -143,12 +171,17 @@ def main():
             ("jhc-noaci:hgb-q", "jhc", "hgb-q", {}),
             ("jhc-randcal:hgb-q", "jhc", "hgb-q", dict(packing_aware=False, aci=True)),
             ("jhc-shared:hgb-q", "jhc-shared", "hgb-q", dict(aci=True)),
+            ("ctrl:hgb-q", "ctrl", "hgb-q", {}),
         ]
+        if a.configs == "core":
+            keep = {"request", "point:last-peak", "gauss-cc:ridge", "gauss-cc:mq-mlp", "vm-cp:hgb-q",
+                    "host-cp-sep:hgb-q", "jhc:hgb-q", "jhc-noaci:hgb-q", "ctrl:hgb-q"}
+            configs = [c for c in configs if c[0] in keep]
         for alpha in a.alphas:
             for name, kind, fc, kw in configs:
                 if kind in ("request", "point") and alpha != a.alphas[0]:
                     continue  # these do not depend on alpha
-                rows = run_policy(name, kind, P[fc][0], P[fc][1], alpha, **kw)
+                rows = run_policy(name, kind, P[fc][0], P[fc][1], alpha, mode=a.mode, **kw)
                 for r in rows:
                     r["seed"] = seed
                 all_rows += rows
