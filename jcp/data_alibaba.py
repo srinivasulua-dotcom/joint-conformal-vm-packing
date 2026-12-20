@@ -24,17 +24,20 @@ HOST_CPU, HOST_MEM = 96.0, 100.0
 def load_meta(path: str) -> pd.DataFrame:
     m = pd.read_csv(path, header=None, names=META_COLS)
     m = m.sort_values("ts").drop_duplicates("cid", keep="last")
+    m["cid"] = m.cid.str[2:].astype("int32")
     return m.set_index("cid")[["app", "cpu_request", "mem_size"]]
 
 
-def load_usage(path: str, step_s: int = 300, chunksize: int = 5_000_000) -> pd.DataFrame:
+def load_usage(path: str, step_s: int = 300, chunksize: int = 2_000_000) -> pd.DataFrame:
     """Average raw samples into fixed steps per container (long format)."""
     parts = []
     for ch in pd.read_csv(path, header=None, names=USAGE_COLS, usecols=["cid", "ts", "cpu", "mem"],
-                          chunksize=chunksize, dtype={"cid": "string"}):
-        ch = ch.dropna(subset=["cid", "cpu", "mem"])
+                          chunksize=chunksize, dtype={"cid": str, "ts": "float64", "cpu": "float32", "mem": "float32"},
+                          on_bad_lines="skip"):
+        ch = ch.dropna(subset=["cid", "ts", "cpu", "mem"])
         ch = ch[ch.cid.str.startswith("c_")]
-        ch["step"] = (ch.ts // step_s).astype("int64")
+        ch["cid"] = ch.cid.str[2:].astype("int32")
+        ch["step"] = (ch.ts // step_s).astype("int32")
         parts.append(ch.groupby(["cid", "step"])[["cpu", "mem"]].agg(["sum", "count"]))
     agg = pd.concat(parts).groupby(level=[0, 1]).sum()
     out = pd.DataFrame({
@@ -42,6 +45,18 @@ def load_usage(path: str, step_s: int = 300, chunksize: int = 5_000_000) -> pd.D
         "mem": agg[("mem", "sum")] / agg[("mem", "count")],
     })
     return out
+
+
+def load_agg(path: str, chunksize: int = 10_000_000) -> pd.DataFrame:
+    """Read the output of experiments/aggregate_alibaba.sh (cid,step,cpu_sum,mem_sum,count)."""
+    parts = []
+    for ch in pd.read_csv(path, header=None, names=["cid", "step", "cs", "ms", "n"], chunksize=chunksize,
+                          dtype={"cid": "int32", "step": "int32", "cs": "float64", "ms": "float64", "n": "int32"}):
+        parts.append(ch.groupby(["cid", "step"]).sum())
+        while len(parts) > 1 and sum(len(p) for p in parts) > 30_000_000:
+            parts = [pd.concat(parts).groupby(level=[0, 1]).sum()]
+    agg = pd.concat(parts).groupby(level=[0, 1]).sum()
+    return pd.DataFrame({"cpu": (agg.cs / agg.n).astype("float32"), "mem": (agg.ms / agg.n).astype("float32")})
 
 
 def to_arrays(usage: pd.DataFrame, meta: pd.DataFrame, min_coverage: float = 0.9):

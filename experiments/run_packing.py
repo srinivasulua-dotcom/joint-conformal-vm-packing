@@ -22,7 +22,7 @@ from jcp.features import make_epochs  # noqa: E402
 from jcp.forecasters import HGBQuantile, LastPeak, MQMLP, RidgePeak  # noqa: E402
 import jcp.packing as jp  # noqa: E402
 from jcp.packing import (Policy, calibrate_host, calibrate_vm_cp, conformal_q, ffd,  # noqa: E402
-                         host_outcomes)
+                         host_outcomes, joint_scores)
 
 Z90 = 1.2815515655446004
 
@@ -48,13 +48,13 @@ def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_awar
     buf = None
     if kind == "vm-cp":
         vm_q = calibrate_vm_cp(preds_cal, alpha)
-    if kind in ("host-cp-sep", "jhc"):
-        pol.kvec, buf = calibrate_host(preds_cal, kind, alpha, packing_aware=packing_aware)
+    if kind in ("host-cp-sep", "jhc", "jhc-shared"):
+        pol.kvec, buf, lam = calibrate_host(preds_cal, kind, alpha, packing_aware=packing_aware)
     a_t = alpha
     rows = []
     for t, p in enumerate(preds_test):
-        if kind == "jhc" and aci:
-            pol.kvec = np.full(2, conformal_q(buf[-window:], float(np.clip(a_t, 1e-3, 0.5))))
+        if kind in ("jhc", "jhc-shared") and aci:
+            pol.kvec = conformal_q(buf[-window:], float(np.clip(a_t, 1e-3, 0.5))) * lam
         cm, cv = pol.loads(p["m"], p["u"], p["s"], p["sigma"], p["req"], vm_q)
         assign, nh, hm, hv = ffd(cm, cv, pol.k())
         # host scores always use the forecaster's own m and s so ACI sees comparable scores
@@ -62,8 +62,8 @@ def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_awar
         np.add.at(hm_s, assign, p["m"]); np.add.at(hv_s, assign, p["s"] ** 2)
         A, over, sr, sj, util = host_outcomes(assign, nh, p["future"], hm_s, hv_s)
         err = over.any(axis=1).mean()
-        if kind == "jhc" and aci:
-            buf = np.concatenate([buf, sj])
+        if kind in ("jhc", "jhc-shared") and aci:
+            buf = np.concatenate([buf, joint_scores(sr, lam)])
             a_t = a_t + gamma * (alpha - err)
         rows.append(dict(policy=name, alpha=alpha, epoch=t, n_vm=len(cm), hosts=nh,
                          overflow=err, over_cpu=over[:, 0].mean(), over_mem=over[:, 1].mean(),
@@ -81,6 +81,7 @@ def main():
     ap.add_argument("--train_days", type=float, default=4)
     ap.add_argument("--cal_days", type=float, default=1)
     ap.add_argument("--max_vms", type=int, default=0, help="subsample VMs (0 = all)")
+    ap.add_argument("--tag", default="", help="suffix for output files (to run seeds in parallel)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
@@ -134,11 +135,14 @@ def main():
             ("gauss-cc:ridge", "gauss-cc", "ridge", {}),
             ("gauss-cc:mq-mlp", "gauss-cc", "mq-mlp", {}),
             ("host-cp-sep:mq-mlp", "host-cp-sep", "mq-mlp", {}),
+            ("host-cp-sep:hgb-q", "host-cp-sep", "hgb-q", {}),
+            ("vm-cp:hgb-q", "vm-cp", "hgb-q", {}),
             ("jhc:mq-mlp", "jhc", "mq-mlp", dict(aci=True)),
-            ("jhc-noaci:mq-mlp", "jhc", "mq-mlp", {}),
-            ("jhc-randcal:mq-mlp", "jhc", "mq-mlp", dict(packing_aware=False)),
             ("jhc:hgb-q", "jhc", "hgb-q", dict(aci=True)),
             ("jhc:ridge", "jhc", "ridge", dict(aci=True)),
+            ("jhc-noaci:hgb-q", "jhc", "hgb-q", {}),
+            ("jhc-randcal:hgb-q", "jhc", "hgb-q", dict(packing_aware=False, aci=True)),
+            ("jhc-shared:hgb-q", "jhc-shared", "hgb-q", dict(aci=True)),
         ]
         for alpha in a.alphas:
             for name, kind, fc, kw in configs:
@@ -149,8 +153,8 @@ def main():
                     r["seed"] = seed
                 all_rows += rows
         print(f"seed {seed}: done in {time.time() - t:.0f}s", flush=True)
-        pd.DataFrame(all_rows).to_csv(os.path.join(a.out, "epochs.csv"), index=False)
-        pd.DataFrame(acc_rows).to_csv(os.path.join(a.out, "forecast_accuracy.csv"), index=False)
+        pd.DataFrame(all_rows).to_csv(os.path.join(a.out, f"epochs{a.tag}.csv"), index=False)
+        pd.DataFrame(acc_rows).to_csv(os.path.join(a.out, f"forecast_accuracy{a.tag}.csv"), index=False)
 
 
 if __name__ == "__main__":

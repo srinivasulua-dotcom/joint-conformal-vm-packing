@@ -94,12 +94,12 @@ class Policy:
             return u + vm_q, z
         if self.kind == "gauss-cc":
             return m, sigma ** 2
-        return m, s ** 2  # host-cp-sep, jhc
+        return m, s ** 2  # host-cp-sep, jhc, jhc-shared
 
     def k(self):
         if self.kind == "gauss-cc":
             return np.full(2, norm.ppf(1 - self.alpha / 2))
-        if self.kind in ("host-cp-sep", "jhc"):
+        if self.kind in ("host-cp-sep", "jhc", "jhc-shared"):
             return self.kvec
         return np.zeros(2)
 
@@ -110,16 +110,29 @@ def calibrate_vm_cp(cal_pred, alpha):
     return np.array([conformal_q(E[:, r], alpha) for r in range(2)])
 
 
+def joint_scores(sr, lam):
+    """Standardised joint host score: max over resources of the per-resource score divided by lambda^r."""
+    return (sr / lam).max(axis=1)
+
+
 def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None, group=40):
     """Calibrate host multipliers k on calibration epochs.
 
+    kind:
+      host-cp-sep  per-resource conformal quantiles at alpha/2 each (Bonferroni)
+      jhc-shared   one multiplier for both resources: quantile of max_r score^r
+      jhc          standardised joint score max_r score^r / lambda^r; lambda^r is the
+                   per-resource (1-alpha) quantile on one half of the calibration hosts,
+                   the joint quantile q is taken on the other half, and k^r = q * lambda^r.
     packing_aware: score hosts that the policy packs itself (fixed-point iteration on k);
     otherwise score random groups of `group` VMs.
+    Returns k [2], the joint scores used for online updates, and lambda [2].
     """
     rng = rng or np.random.default_rng(0)
     k = np.full(2, 2.0)
+    lam = np.ones(2)
     for _ in range(iters if packing_aware else 1):
-        S, Sr = [], []
+        Sr = []
         for p in cal_pred:
             if packing_aware:
                 a, nh, hm, hv = ffd(p["m"], p["s"] ** 2, k)
@@ -129,11 +142,18 @@ def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None,
                 nh = a.max() + 1
                 hm = np.zeros((nh, 2)); hv = np.zeros((nh, 2))
                 np.add.at(hm, a, p["m"]); np.add.at(hv, a, p["s"] ** 2)
-            _, _, sr, sj, _ = host_outcomes(a, nh, p["future"], hm, hv)
-            S.append(sj); Sr.append(sr)
-        S = np.concatenate(S); Sr = np.concatenate(Sr)
+            _, _, sr, _, _ = host_outcomes(a, nh, p["future"], hm, hv)
+            Sr.append(sr)
+        Sr = np.concatenate(Sr)
         if kind == "jhc":
+            half = rng.permutation(len(Sr)) < len(Sr) // 2
+            lam = np.array([max(conformal_q(Sr[half, r], alpha), 1e-3) for r in range(2)])
+            S = joint_scores(Sr[~half], lam)
+            k = conformal_q(S, alpha) * lam
+        elif kind == "jhc-shared":
+            S = Sr.max(axis=1)
             k = np.full(2, conformal_q(S, alpha))
         else:
+            S = Sr
             k = np.array([conformal_q(Sr[:, r], alpha / 2) for r in range(2)])
-    return k, (S if kind == "jhc" else Sr)
+    return k, S, lam

@@ -12,7 +12,8 @@ import numpy as np
 import pandas as pd
 
 d = sys.argv[1]
-ep = pd.read_csv(os.path.join(d, "epochs.csv"))
+import glob  # noqa: E402
+ep = pd.concat([pd.read_csv(f) for f in sorted(glob.glob(os.path.join(d, "epochs*.csv")))])
 req = ep[ep.policy == "request"][["seed", "epoch", "hosts"]].rename(columns={"hosts": "hosts_req"})
 ep = ep.merge(req, on=["seed", "epoch"])
 ep["saving"] = 1 - ep.hosts / ep.hosts_req

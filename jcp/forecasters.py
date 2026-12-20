@@ -8,6 +8,8 @@ Targets are modelled as a fraction of the VM's request and scaled back.
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import torch
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -55,7 +57,7 @@ class HGBQuantile:
     """Gradient-boosted quantile regression, one model per resource and quantile."""
     name = "hgb-q"
 
-    def __init__(self, taus=(0.5, 0.9), seed=0, max_rows=400_000):
+    def __init__(self, taus=(0.5, 0.9), seed=0, max_rows=200_000):
         self.taus, self.seed, self.max_rows = taus, seed, max_rows
 
     def fit(self, epochs, req):
@@ -64,7 +66,7 @@ class HGBQuantile:
         if len(X) > self.max_rows:
             sel = rng.choice(len(X), self.max_rows, replace=False)
             X, Y = X[sel], Y[sel]
-        self.models = {(r, t): HistGradientBoostingRegressor(loss="quantile", quantile=t, max_iter=300,
+        self.models = {(r, t): HistGradientBoostingRegressor(loss="quantile", quantile=t, max_iter=200,
                                                              learning_rate=0.05, random_state=self.seed).fit(X, Y[:, r])
                        for r in range(2) for t in self.taus}
         return self
@@ -107,7 +109,7 @@ class MQMLP:
     def fit(self, epochs, req):
         torch.manual_seed(self.seed)
         np.random.seed(self.seed)
-        torch.set_num_threads(4)
+        torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "4")))
         X, Y = stack(epochs, req)
         self.mu, self.sd = X.mean(0), X.std(0) + 1e-6
         Xt = torch.tensor((X - self.mu) / self.sd, dtype=torch.float32)
