@@ -56,3 +56,21 @@ python experiments/summarise.py results/alibaba
 ## Data
 
 Alibaba cluster-trace-v2018 (https://github.com/alibaba/clusterdata). The data are not redistributed here.
+
+## Full experiment grid (paper version)
+
+```bash
+# Google 2019 cell a: stream all 12,085 usage shards (~440 GB transfer, ~1 h), then build the dataset
+python experiments/fetch_google2019.py --out data/raw --workers 6
+python experiments/fetch_google2019.py --out data/raw --table events
+python experiments/prepare_google2019.py --parts data/raw/google_a_full --events data/raw/google_a_events --out data/google2019_5min.npz
+# host shape mixes from machine events
+python experiments/add_fleet.py --npz data/google2011_5min.npz --events <google2011 machine_events csv.gz>
+python experiments/add_fleet.py --npz data/google2019_5min.npz --events <google2019 machine_events parquet>
+# all settings, 5 seeds each (main, mixed hosts, incremental)
+experiments/run_all.sh google2011 data/google2011_5min.npz 1 2
+EXTRA="--max_vms 4000" experiments/run_all.sh google2019 data/google2019_5min.npz 1 2
+experiments/run_all.sh alibaba data/alibaba_5min.npz 0 2
+python experiments/tables.py results paper/tables
+python experiments/figures.py results figures
+```
