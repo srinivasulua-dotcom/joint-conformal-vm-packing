@@ -76,7 +76,10 @@ def conformal_q(scores, alpha):
     s = np.sort(np.asarray(scores))
     n = len(s)
     k = int(np.ceil((n + 1) * (1 - alpha))) - 1
-    return np.inf if k >= n else float(s[max(k, 0)])
+    # With too few scores for the requested level the exact conformal quantile is +inf
+    # (no overcommitment at all). We fall back to the largest observed score; this
+    # only happens when the online level falls below 1/(n+1).
+    return float(s[min(max(k, 0), n - 1)])
 
 
 class Policy:
@@ -111,8 +114,9 @@ def calibrate_vm_cp(cal_pred, alpha):
 
 
 def joint_scores(sr, lam):
-    """Standardised joint host score: max over resources of the per-resource score divided by lambda^r."""
-    return (sr / lam).max(axis=1)
+    """Standardised joint host score: max_r (score^r - mu^r) / lambda^r, lam = (mu [2], lambda [2])."""
+    mu, sc = lam
+    return ((sr - mu) / sc).max(axis=1)
 
 
 def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None, group=40):
@@ -121,16 +125,17 @@ def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None,
     kind:
       host-cp-sep  per-resource conformal quantiles at alpha/2 each (Bonferroni)
       jhc-shared   one multiplier for both resources: quantile of max_r score^r
-      jhc          standardised joint score max_r score^r / lambda^r; lambda^r is the
-                   per-resource (1-alpha) quantile on one half of the calibration hosts,
-                   the joint quantile q is taken on the other half, and k^r = q * lambda^r.
+      jhc          standardised joint score max_r (score^r - mu^r) / lambda^r, where on one half
+                   of the calibration hosts mu^r is the median of score^r and lambda^r the gap
+                   between its (1-alpha) quantile and the median; the joint quantile q is taken
+                   on the other half, and k^r = mu^r + q * lambda^r.
     packing_aware: score hosts that the policy packs itself (fixed-point iteration on k);
     otherwise score random groups of `group` VMs.
-    Returns k [2], the joint scores used for online updates, and lambda [2].
+    Returns k [2], the joint scores used for online updates, and (mu, lambda).
     """
     rng = rng or np.random.default_rng(0)
     k = np.full(2, 2.0)
-    lam = np.ones(2)
+    lam = (np.zeros(2), np.ones(2))
     for _ in range(iters if packing_aware else 1):
         Sr = []
         for p in cal_pred:
@@ -147,9 +152,11 @@ def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None,
         Sr = np.concatenate(Sr)
         if kind == "jhc":
             half = rng.permutation(len(Sr)) < len(Sr) // 2
-            lam = np.array([max(conformal_q(Sr[half, r], alpha), 1e-3) for r in range(2)])
+            mu = np.median(Sr[half], axis=0)
+            sc = np.array([max(conformal_q(Sr[half, r], alpha) - mu[r], 1e-3) for r in range(2)])
+            lam = (mu, sc)
             S = joint_scores(Sr[~half], lam)
-            k = conformal_q(S, alpha) * lam
+            k = mu + conformal_q(S, alpha) * sc
         elif kind == "jhc-shared":
             S = Sr.max(axis=1)
             k = np.full(2, conformal_q(S, alpha))

@@ -1,0 +1,38 @@
+\begin{table*}[t]
+\centering\small
+\caption{Realised host overflow rate (Ovfl., \% of host-hours) and hosts saved relative to request-based packing (Saved, \%), mean over five seeds and 72 test epochs. Overflow in italics exceeds the target $\alpha$ by more than 10\%. Policies without a risk parameter are repeated across $\alpha$.}
+\label{tab:main}
+\begin{tabular}{lrrrrrr}
+\toprule
+\multicolumn{7}{l}{\textbf{Google 2011}}\\
+ & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} & \multicolumn{2}{c}{$\alpha=0.1$}\\
+Policy & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\%\\\midrule
+Request (no overcommit) & 3.69 & 0.0 & 3.69 & 0.0 & 3.69 & 0.0\\
+Point, last-hour peak & \textit{26.06} & 60.3 & \textit{26.06} & 60.3 & \textit{26.06} & 60.3\\
+Point, MQ-MLP & \textit{60.87} & 60.3 & \textit{60.87} & 60.3 & \textit{60.87} & 60.3\\
+Gauss-CC, ridge & 0.48 & 19.1 & 0.81 & 32.9 & 1.22 & 39.6\\
+Gauss-CC, MQ-MLP & \textit{20.10} & 53.7 & \textit{28.28} & 55.8 & \textit{33.21} & 56.8\\
+VM-CP, HGB-Q & 1.04 & 37.8 & 2.63 & 52.0 & 2.94 & 53.0\\
+VM-CP, MQ-MLP & 1.01 & 35.3 & 4.13 & 50.1 & 10.08 & 52.1\\
+Host-CP-sep, HGB-Q & 1.02 & 48.4 & 4.19 & 56.9 & 7.48 & 58.4\\
+JHC, HGB-Q & 1.06 & 47.7 & 4.12 & 56.7 & 8.27 & 58.3\\
+JHC, MQ-MLP & 1.00 & 48.1 & 3.77 & 55.3 & 7.66 & 56.4\\
+JHC, ridge & 1.02 & 45.9 & 3.95 & 54.0 & 7.82 & 56.4\\
+\midrule
+\multicolumn{7}{l}{\textbf{Alibaba 2018}}\\
+ & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} & \multicolumn{2}{c}{$\alpha=0.1$}\\
+Policy & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\%\\\midrule
+Request (no overcommit) & 0.00 & 0.0 & 0.00 & 0.0 & 0.00 & 0.0\\
+Point, last-hour peak & \textit{13.57} & 69.7 & \textit{13.57} & 69.7 & \textit{13.57} & 69.7\\
+Point, MQ-MLP & \textit{2.78} & 69.3 & 2.78 & 69.3 & 2.78 & 69.3\\
+Gauss-CC, ridge & \textit{1.10} & 69.6 & 1.44 & 69.6 & 1.96 & 69.6\\
+Gauss-CC, MQ-MLP & 0.39 & 69.1 & 0.49 & 69.2 & 0.57 & 69.2\\
+VM-CP, HGB-Q & 0.19 & 67.8 & 0.18 & 68.0 & 0.20 & 68.0\\
+VM-CP, MQ-MLP & 0.12 & 68.2 & 0.17 & 68.7 & 0.19 & 68.9\\
+Host-CP-sep, HGB-Q & 0.63 & 69.4 & 2.75 & 69.7 & 5.17 & 69.8\\
+JHC, HGB-Q & 0.42 & 69.3 & 1.73 & 69.6 & 2.48 & 69.7\\
+JHC, MQ-MLP & 0.39 & 69.1 & 1.25 & 69.3 & 3.23 & 69.4\\
+JHC, ridge & 0.36 & 69.2 & 1.96 & 69.6 & 4.11 & 69.7\\
+\bottomrule
+\end{tabular}
+\end{table*}

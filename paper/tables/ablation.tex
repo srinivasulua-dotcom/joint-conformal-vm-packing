@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering\small
+\caption{Ablation of JHC (all with the HGB-Q forecaster); columns as in Table~\ref{tab:main}.}
+\label{tab:ablation}
+\begin{tabular}{lrrrrrr}
+\toprule
+\multicolumn{7}{l}{\textbf{Google 2011}}\\
+ & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} & \multicolumn{2}{c}{$\alpha=0.1$}\\
+Policy & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\%\\\midrule
+JHC (full) & 1.06 & 47.7 & 4.12 & 56.7 & 8.27 & 58.3\\
+without ACI & 1.06 & 49.1 & 4.59 & 57.1 & 8.70 & 58.4\\
+random-group calibration & 1.02 & 49.0 & 4.27 & 57.1 & 8.24 & 58.7\\
+one shared multiplier & \textit{1.13} & 47.2 & 4.18 & 56.9 & 8.26 & 58.3\\
+per-resource, $\alpha/2$ each & 1.02 & 48.4 & 4.19 & 56.9 & 7.48 & 58.4\\
+\midrule
+\multicolumn{7}{l}{\textbf{Alibaba 2018}}\\
+ & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} & \multicolumn{2}{c}{$\alpha=0.1$}\\
+Policy & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\%\\\midrule
+JHC (full) & 0.42 & 69.3 & 1.73 & 69.6 & 2.48 & 69.7\\
+without ACI & 0.41 & 69.2 & 2.63 & 69.7 & 3.96 & 69.7\\
+random-group calibration & 0.87 & 69.5 & 3.08 & 69.7 & 4.55 & 69.8\\
+one shared multiplier & 0.12 & 68.4 & 0.36 & 69.2 & 0.76 & 69.5\\
+per-resource, $\alpha/2$ each & 0.63 & 69.4 & 2.75 & 69.7 & 5.17 & 69.8\\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -54,7 +54,7 @@ def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_awar
     rows = []
     for t, p in enumerate(preds_test):
         if kind in ("jhc", "jhc-shared") and aci:
-            pol.kvec = conformal_q(buf[-window:], float(np.clip(a_t, 1e-3, 0.5))) * lam
+            pol.kvec = lam[0] + conformal_q(buf[-window:], float(np.clip(a_t, 1e-3, 0.5))) * lam[1]
         cm, cv = pol.loads(p["m"], p["u"], p["s"], p["sigma"], p["req"], vm_q)
         assign, nh, hm, hv = ffd(cm, cv, pol.k())
         # host scores always use the forecaster's own m and s so ACI sees comparable scores
