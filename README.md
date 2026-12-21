@@ -53,6 +53,10 @@ python experiments/summarise.py results/alibaba
 | `jhc` | Proposed joint host-level conformal with packing-aware calibration and ACI |
 | `jhc-noaci`, `jhc-randcal` | Ablations |
 
+## Run on Google Colab
+
+Open `colab/run_paper2.ipynb` in Colab (File > Open notebook > GitHub, paste this repository's URL). Part A rebuilds every table and figure from the stored results in a few minutes; Part B reruns the experiments from the public traces.
+
 ## Data
 
 Alibaba cluster-trace-v2018 (https://github.com/alibaba/clusterdata). The data are not redistributed here.
@@ -65,8 +69,12 @@ python experiments/fetch_google2019.py --out data/raw --workers 6
 python experiments/fetch_google2019.py --out data/raw --table events
 python experiments/prepare_google2019.py --parts data/raw/google_a_full --events data/raw/google_a_events --out data/google2019_5min.npz
 # host shape mixes from machine events
-python experiments/add_fleet.py --npz data/google2011_5min.npz --events <google2011 machine_events csv.gz>
-python experiments/add_fleet.py --npz data/google2019_5min.npz --events <google2019 machine_events parquet>
+mkdir -p data/raw/me
+curl -L -o data/raw/me/me2011.csv.gz https://storage.googleapis.com/clusterdata-2011-2/machine_events/part-00000-of-00001.csv.gz
+curl -L -o data/raw/me/me2019.parquet.gz https://storage.googleapis.com/clusterdata_2019_a/machine_events-000000000000.parquet.gz
+gunzip -f data/raw/me/me2019.parquet.gz
+python experiments/add_fleet.py --npz data/google2011_5min.npz --events data/raw/me/me2011.csv.gz
+python experiments/add_fleet.py --npz data/google2019_5min.npz --events data/raw/me/me2019.parquet
 # all settings, 5 seeds each (main, mixed hosts, incremental)
 experiments/run_all.sh google2011 data/google2011_5min.npz 1 2
 EXTRA="--max_vms 4000" experiments/run_all.sh google2019 data/google2019_5min.npz 1 2

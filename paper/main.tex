@@ -1,11 +1,12 @@
-%% DRAFT for the scholar's review and revision. Not for submission as is.
 %% Target: Future Generation Computer Systems (Elsevier), elsarticle template.
-%% Places that need the scholar's own input are marked [SCHOLAR INPUT: ...].
 \documentclass[preprint,12pt]{elsarticle}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{hyperref}
+\usepackage{float}
+\newfloat{algorithm}{tbp}{loa}
+\floatname{algorithm}{Algorithm}
 \newtheorem{proposition}{Proposition}
 \journal{Future Generation Computer Systems}
 
@@ -13,17 +14,18 @@
 \begin{frontmatter}
 \title{Host-level conformal calibration for risk-controlled, forecast-driven VM packing}
 
-\author[lv]{Vijay Kumar Lakshetty\corref{cor1}}
-\ead{[SCHOLAR INPUT: corresponding e-mail]}
+\author[lv,mr]{Vijay Kumar Lakshetty\corref{cor1}\fnref{orcid}}
+\ead{vijaylakshetty@yahoo.com}
+\fntext[orcid]{ORCID: 0009-0008-3734-9261}
 \author[lv]{Javalkar Dinesh Kumar}
 \author[gc]{Manjeet Singh}
 \cortext[cor1]{Corresponding author}
 \address[lv]{Lingaya's Vidyapeeth, Faridabad, Haryana, India}
+\address[mr]{Malla Reddy Engineering College for Women, Hyderabad, Telangana, India}
 \address[gc]{Government College Bhainswal Kalan, Sonipat, Haryana, India}
-%% [SCHOLAR INPUT: confirm the author list and order with the supervisors]
 
 \begin{abstract}
-Overcommitting cloud hosts on the basis of usage forecasts saves machines but risks host overload when co-located virtual machines (VMs) peak together. Existing calibrated forecasting methods bound the usage of each VM or service separately, and chance-constrained packing relies on Gaussian assumptions. We calibrate the event that actually causes failure: a host's realised aggregate peak exceeding its capacity in any resource. Each VM contributes a median and a spread forecast of its next-hour CPU and memory peaks; a host's score is its standardised excess over the sum of medians, and a packing constraint with a conformally calibrated multiplier bounds the probability that a host overflows. We calibrate on hosts formed by the packer itself, combine the resources into one joint score (JHC), and adapt the multiplier online. On the Google 2011, Google 2019 and Alibaba 2018 cluster traces, with five seeds and target risk levels of 1--10\%, host-level calibration kept realised host overflow close to or below the target and, at a 1\% target, saved 47.7\% and 50.6\% of hosts on the two Google traces relative to request-based packing, against 37.8\% and 29.8\% for summed per-VM conformal bounds. A Gaussian chance constraint either missed the target by up to thirty times or saved far fewer hosts. The ranking held with mixed host shapes and with incremental placement. An online feedback controller on the same host-level margin matched the conformal policies with full re-packing and was better under incremental placement, where the conformal bound is loose. The joint score, packing-aware calibration and adaptive conformal inference gave no measurable further gain; we report these ablations.
+Overcommitting cloud hosts on the basis of usage forecasts saves machines but risks host overload when co-located virtual machines (VMs) peak together. Existing calibrated forecasting methods bound the usage of each VM or service separately, and chance-constrained packing relies on Gaussian assumptions. We calibrate the event that actually causes failure: a host's realised aggregate peak exceeding its capacity in any resource. Each VM contributes a median and a spread forecast of its next-hour CPU and memory peaks; a host's score is its standardised excess over the sum of medians, and a packing constraint with a conformally calibrated multiplier bounds the probability that a host overflows. We calibrate on hosts formed by the packer itself, combine the resources into one joint score (JHC), and adapt the multiplier online. On the Google 2011, Google 2019 and Alibaba 2018 cluster traces, with five seeds and target risk levels of 1--10\%, host-level calibration kept realised host overflow close to or below the target and, at a 1\% target, saved 47.7\% and 50.6\% of hosts on the two Google traces relative to request-based packing, against 37.8\% and 29.8\% for summed per-VM conformal bounds. A Gaussian chance constraint either missed the target by up to twenty times or saved far fewer hosts. The ranking held with mixed host shapes and with incremental placement. An online feedback controller on the same host-level margin matched the conformal policies with full re-packing and was better under incremental placement, where the conformal bound is loose. The joint score, packing-aware calibration and adaptive conformal inference gave no measurable further gain; we report these ablations.
 \end{abstract}
 
 \begin{keyword}
@@ -46,7 +48,7 @@ The contributions are:
 \item Packing-aware calibration and online adaptation with adaptive conformal inference, for when the packer itself chooses host groups and workloads drift.
 \item A reproducible evaluation on the Google 2011, Google 2019 and Alibaba 2018 cluster traces against request-based packing, point-forecast packing, summed per-VM conformal bounds, Gaussian chance constraints, per-resource host-level calibration and an online feedback controller, with four forecasters, mixed host shapes, incremental placement and ablations (Section~\ref{sec:results}). It shows where host-level margins pay off (heterogeneous workloads), when feedback control is preferable to conformal calibration (incremental placement), and that the joint, packing-aware and adaptive refinements did not add measurable gains on these traces.
 \end{enumerate}
-%% [SCHOLAR INPUT: one or two sentences linking this paper to the thesis and to the earlier conference paper on cloud workload prediction]
+This work is part of a doctoral study on forecast-driven, risk-aware resource management for cloud and edge computing. Our earlier comparative study of AI-driven workload prediction models~\cite{kumar2026workload} compared forecasters by their point accuracy; here the forecasts carry calibrated uncertainty and are judged by the placement decisions they support. A companion paper applies the same principle, calibrating the aggregate rather than its parts, to scheduling compute on on-site photovoltaic power~\cite{lakshetty2026pvsurplus}.
 
 \section{Related work}
 \label{sec:related}
@@ -99,7 +101,24 @@ The centres and scales let the two resources carry different margins: on a trace
 
 \subsection{Packing-aware calibration and online adaptation}
 Exchangeability is plausible only if calibration hosts are formed the way test hosts are: First-Fit Decreasing deliberately fills hosts to the edge of~\eqref{eq:constraint}, and random groups of VMs do not look like that. We therefore pack the calibration epochs with the policy itself, compute the scores of the resulting hosts, recompute $\lambda$ and $q$, and repeat this fixed-point step three times, starting from $k^r=2$. During operation, workloads drift, so we apply adaptive conformal inference~\cite{gibbs2021aci}: after each epoch, with realised host overflow fraction $e_t$, the working level is updated as $\alpha_{t+1}=\alpha_t+\gamma(\alpha-e_t)$ and $q_{t+1}$ is the $(1-\alpha_{t+1})$ conformal quantile of the most recent $W$ joint scores, with $\mu$ and $\lambda$ held fixed. We use $\gamma=0.005$ and $W=2000$. ACI's guarantee is on the long-run average overflow rate rather than per epoch.
-%% [SCHOLAR INPUT: algorithm box to be added after results are final]
+
+\begin{algorithm}[t]
+\caption{JHC: host-level conformal calibration and packing (one decision epoch).}
+\label{alg:jhc}
+\small
+\textbf{Calibration} (once, on the calibration day):
+\begin{enumerate}
+\item Forecast $m_i^r$ and $u_i^r$ for every VM and resource; set $s_i^r=u_i^r-m_i^r$.
+\item Start from $k^r=2$. Repeat three times: pack each calibration epoch with First-Fit Decreasing under~\eqref{eq:constraint}; for every resulting host compute $z_h^r$; on the first half of the hosts set $\mu^r$ to the median of $z^r$ and $\lambda^r$ to the gap between its $(1-\alpha)$ conformal quantile and that median; on the second half compute $\sigma_h$ by~\eqref{eq:score} and set $q$ to its $(1-\alpha)$ conformal quantile; set $k^r=\mu^r+q\lambda^r$.
+\end{enumerate}
+\textbf{Each epoch $t$:}
+\begin{enumerate}
+\setcounter{enumi}{2}
+\item Forecast $m_i^r$, $s_i^r$ for the active VMs.
+\item Sort VMs by decreasing $\max_r m_i^r/C^r$. Place each on the first open host for which~\eqref{eq:constraint} holds with $k^r=\mu^r+q_t\lambda^r$; otherwise open a new host.
+\item After the epoch, measure the realised overflow fraction $e_t$ and the hosts' scores; append the scores to a window of the last $W$ scores; update $\alpha_{t+1}=\alpha_t+\gamma(\alpha-e_t)$ and set $q_{t+1}$ to the $(1-\alpha_{t+1})$ conformal quantile of the window (ACI).
+\end{enumerate}
+\end{algorithm}
 
 \section{Experimental setup}
 \label{sec:setup}
@@ -130,7 +149,7 @@ Host overflow rate (share of host-hours in which any resource exceeds capacity),
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{../figures/fig_overflow_savings.png}
+\includegraphics[width=\textwidth]{figs/fig_overflow_savings.png}
 \caption{Realised host overflow rate (top, log scale) and hosts saved relative to request-based packing (bottom) at each target $\alpha$, for host-level JHC, per-resource host-level calibration, the online feedback controller, summed per-VM conformal bounds (all with HGB-Q forecasts) and a Gaussian chance constraint (MQ-MLP forecasts). Identical hosts, re-packing every hour. Dashed line: the target $\alpha$. Points are means over five seeds of the per-seed mean over 72 hourly test epochs; bars are 95\% confidence intervals over seeds. Points are offset horizontally for legibility.}
 \label{fig:main}
 \end{figure*}
@@ -141,13 +160,13 @@ Host overflow rate (share of host-hours in which any resource exceeds capacity),
 HGB-Q had the lowest mean absolute error of the next-hour peak on all three traces (Alibaba: CPU 0.0125, memory 0.0057; Google 2011: 0.0656, 0.0160; Google 2019: 0.1254, 0.0273, in units of the request, means over seeds), and the empirical coverage of its 0.9-quantile was 0.90--0.93. The MQ-MLP's memory quantile under-covered on the Google traces (0.76 on 2011, 0.88 on 2019). Lower forecast error did not translate one-to-one into better packing, which is the point of calibrating the decision rather than the forecast.
 
 \paragraph{Point forecasts are not safe}
-Packing by point forecasts with no margin overflowed in 26--61\% of host-hours on Google 2011, 13--19\% on Google 2019 and 14\% (last-hour peak) on Alibaba (Table~\ref{tab:main}). Request-based packing itself overflowed in 3.7\% and 1.4\% of host-hours on the two Google traces, because some tasks use more than they request.
+Packing by point forecasts with no margin overflowed in 26--61\% of host-hours on Google 2011, 12.5--18.8\% on Google 2019 and 14\% (last-hour peak) on Alibaba (Table~\ref{tab:main}). Request-based packing itself overflowed in 3.7\% and 1.4\% of host-hours on the two Google traces, because some tasks use more than they request.
 
 \paragraph{Host-level margins save more hosts than per-VM bounds at the same risk}
-On both Google traces (Fig.~\ref{fig:main}), host-level calibration kept overflow close to or below the target, and summing per-VM conformal bounds used many more hosts. At $\alpha=0.01$, JHC saved 47.7\% of hosts on Google 2011 and 50.6\% on Google 2019, against 37.8\% and 29.8\% for per-VM bounds with the same HGB-Q forecasts; at $\alpha=0.05$ and $0.1$ the gap was 4.7--5.3 percentage points on Google 2011 and 8.9--9.2 on Google 2019. Per-VM bounds are conservative because they cover each VM's peak separately, while VM peaks on a host rarely coincide: on Google 2019 they overflowed in only 0.2--0.6\% of host-hours at every target. Over all forecasters and ablations, the host-level conformal policies gave 0.92--1.13\% overflow at $\alpha=0.01$ on Google 2011 and 0.49--0.76\% on Google 2019.
+On both Google traces (Fig.~\ref{fig:main}), host-level calibration kept overflow close to or below the target, and summing per-VM conformal bounds used many more hosts. At $\alpha=0.01$, JHC saved 47.7\% of hosts on Google 2011 and 50.6\% on Google 2019, against 37.8\% and 29.8\% for per-VM bounds with the same HGB-Q forecasts; at $\alpha=0.05$ and $0.1$ the gap was 4.7--5.3 percentage points on Google 2011 and 9.0--9.2 on Google 2019. Per-VM bounds are conservative because they cover each VM's peak separately, while VM peaks on a host rarely coincide: on Google 2019 they overflowed in only 0.2--0.6\% of host-hours at every target. Over all forecasters and ablations, the host-level conformal policies gave 0.92--1.13\% overflow at $\alpha=0.01$ on Google 2011 and 0.49--0.76\% on Google 2019.
 
 \paragraph{Gaussian chance constraints}
-With MQ-MLP forecasts, the Gaussian chance constraint overflowed in 20--33\% of host-hours on Google 2011, twenty to thirty times the target, nearly all in memory; on Google 2019 it overflowed 2.6\% at $\alpha=0.01$ with a wide spread across seeds. With ridge forecasts it met the target but saved only 19--40\% (Google 2011) and 30--41\% (Google 2019) of hosts. The Gaussian assumption on the sum of VM peaks is either too optimistic or too pessimistic, depending on the forecaster.
+With MQ-MLP forecasts, the Gaussian chance constraint overflowed in 20--33\% of host-hours on Google 2011, up to twenty times the target (20.1\% at $\alpha=0.01$), nearly all in memory; on Google 2019 it overflowed 2.6\% at $\alpha=0.01$ with a wide spread across seeds. With ridge forecasts it met the target but saved only 19--40\% (Google 2011) and 30--41\% (Google 2019) of hosts. The Gaussian assumption on the sum of VM peaks is either too optimistic or too pessimistic, depending on the forecaster.
 
 \paragraph{Online feedback control}
 The feedback controller, which sets the same host-level margin multiplier from realised overflow rather than by conformal calibration, tracked the target closely in the long run (1.07, 5.11 and 10.05\% on Google 2011; 0.95, 4.57 and 7.97\% on Google 2019) and saved as many hosts as the conformal policies, up to 0.7 percentage points more where those were below target (Fig.~\ref{fig:main}). On Alibaba it overflowed 1.01\% at $\alpha=0.01$. Its per-epoch overflow was as variable as JHC's (95th percentile of per-epoch overflow on Google 2011 at $\alpha=0.05$: 10.2\% vs 8.9\%). The controller needs realised overflows to adapt and gives only a long-run guarantee; it was warm-started on the calibration day.
@@ -172,18 +191,19 @@ Two lessons emerge. First, where the margin is applied matters most: a margin on
 
 \paragraph{Limitations}
 (i) Three traces, each sub-sampled (5\% of VMs; Google 2019 further to 4{,}000 long-lived instances), eight days each, with a three-day test period. (ii) Only instances present for most of the eight days are kept, so short-lived batch tasks are excluded. (iii) The guarantee assumes that test hosts are exchangeable with calibration hosts and is marginal over hosts; under drift ACI controls only the long-run average. (iv) The feedback controller is our own simple multiplicative rule in the spirit of budget-paced online calibration~\cite{liu2026bacc}, not a re-implementation of that method. (v) Incremental placement uses a simple eviction and drain heuristic and does not price migrations. (vi) Overflow is measured on five-minute means, so shorter spikes are not seen.
-%% [SCHOLAR INPUT: add the scholar's own view of practical deployment and of how this links to the thesis chapters]
+
+\paragraph{Practical deployment}
+The method needs only what a cluster scheduler already has: per-VM usage history, requests and host capacities. It can be added as an admission filter in a placement service, for example a host filter in OpenStack Nova or a feasibility check in a Borg-like scheduler, with the forecaster retrained daily and the multiplier recalibrated on the previous day's packed hosts. An operator would set $\alpha$ from the cost of an overload relative to the cost of a host, monitor the realised overflow rate, and hand over from the conformal multiplier to the feedback controller once enough overflow observations have accumulated, or under incremental placement from the start.
 
 \section{Conclusion}
 \label{sec:conclusion}
-We calibrated forecast-driven VM packing at the level of the host, where overflow happens. On three public cluster traces, with identical or mixed host shapes and with full or incremental placement, host-level margins kept host overflow at or below the chosen risk level with every forecaster we tried, saved up to 25 percentage points more capacity than summed per-VM conformal bounds, and avoided the large target violations of Gaussian chance constraints. Conformal calibration and online feedback were comparable ways to set the margin, with feedback better under incremental placement; joint multi-resource scoring, packing-aware calibration and ACI did not add measurable savings. Code, configurations and per-epoch results are public to support reuse.
+We calibrated forecast-driven VM packing at the level of the host, where overflow happens. On three public cluster traces, with identical or mixed host shapes and with full or incremental placement, host-level margins kept host overflow close to or below the chosen risk level with every forecaster we tried, saved up to 25 percentage points more capacity than summed per-VM conformal bounds, and avoided the large target violations of Gaussian chance constraints. Conformal calibration and online feedback were comparable ways to set the margin, with feedback better under incremental placement; joint multi-resource scoring, packing-aware calibration and ACI did not add measurable savings. Code, configurations and per-epoch results are public to support reuse.
 
 \section*{Declaration of generative AI and AI-assisted technologies in the manuscript preparation process}
 During the preparation of this work the authors used Claude (Anthropic) to search and summarise the literature, write and run the experiment code, and draft parts of the manuscript. After using this tool, the authors reviewed, verified and edited the content as needed and take full responsibility for the content of the published article.
-%% [SCHOLAR INPUT: keep this statement accurate to how the work was finally done]
 
 \section*{Code and data availability}
-Code: [SCHOLAR INPUT: public repository link at submission]. Data: Alibaba cluster-trace-v2018, Google cluster-data 2011 and Google cluster-data 2019, all public; the scripts in the repository download and prepare them.
+Code, configurations and per-epoch results: \url{https://github.com/srinivasulua-dotcom/joint-conformal-vm-packing}. Data: Alibaba cluster-trace-v2018, Google cluster-data 2011 and Google cluster-data 2019, all public; the scripts in the repository download and prepare them.
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
