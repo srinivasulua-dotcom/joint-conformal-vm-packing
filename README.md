@@ -51,6 +51,8 @@ python experiments/summarise.py results/alibaba
 | `gauss-cc` | Gaussian chance constraint per resource with Bonferroni split |
 | `host-cp-sep` | Host-level conformal per resource with Bonferroni split |
 | `jhc` | Proposed joint host-level conformal with packing-aware calibration and ACI |
+| `jhc-dec` | Decision-level calibration (JHC-D): multiplier set from the replayed overflow of placed calibration hosts, conformal-risk-control style |
+| `ctrl` | Online feedback controller on the same host-level margin |
 | `jhc-noaci`, `jhc-randcal` | Ablations |
 
 ## Run on Google Colab
@@ -82,3 +84,15 @@ experiments/run_all.sh alibaba data/alibaba_5min.npz 0 2
 python experiments/tables.py results paper/tables
 python experiments/figures.py results figures
 ```
+
+## Decision-level calibration, significance and sensitivity (revised version)
+
+```bash
+DATA=data experiments/run_dec.sh 4          # JHC, JHC-D, controller in 6 settings, 5 seeds -> results/dec
+DATA=data experiments/run_dec_sens.sh 4     # sensitivity on Google 2011, incremental -> results/dec_sens
+python experiments/analyse_dec.py           # block-bootstrap CIs, Wilcoxon tests, run times -> results/dec_summary.csv
+python experiments/tables_dec.py            # paper/tables/dec.tex, dec_paired.tex, runtime.tex
+python experiments/analyse_dec_sens.py      # paper/tables/dec_sens.tex
+python experiments/figure_dec.py            # paper/figs/fig_dec_frontier.png
+```
+

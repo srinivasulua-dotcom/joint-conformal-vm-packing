@@ -1,0 +1,4 @@
+host capacity [ 96. 100.]
+{"n_vms": 2924, "steps": 2304, "epochs_train": 78, "epochs_cal": 24, "epochs_test": 72, "rows_train": 201562, "mean_vms_test": 2887.5555555555557}
+seed 0: models fitted in 156s
+seed 0: done in 195s

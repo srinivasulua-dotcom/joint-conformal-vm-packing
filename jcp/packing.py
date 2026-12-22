@@ -101,13 +101,17 @@ def ffd(size_m, size_v, k, cap=None):
     return assign, nh, hm[:nh], hv[:nh], caps[:nh]
 
 
+MIGRATION_BUDGET = 0.02  # default per-epoch consolidation budget (fraction of VMs)
+
+
 class Incremental:
     """Incremental placement across epochs: VMs stay on their host unless the host violates the
     packing constraint under the new forecasts; then the largest VMs are evicted (migrated) until it
     fits. New and evicted VMs are placed first-fit decreasing into open hosts, then new hosts. Empty
     hosts are closed. Host shapes persist for the life of a host."""
 
-    def __init__(self, budget=0.02):
+    def __init__(self, budget=None):
+        budget = MIGRATION_BUDGET if budget is None else budget
         self.where = {}      # vm id -> host key
         self.cap = {}        # host key -> capacity
         self.opened = 0
@@ -214,12 +218,14 @@ class Policy:
             return u + vm_q, z
         if self.kind == "gauss-cc":
             return m, sigma ** 2
-        return m, s ** 2  # host-cp-sep, jhc, jhc-shared
+        return m, s ** 2  # host-cp-sep, jhc, jhc-shared, jhc-fixed
 
     def k(self):
         if self.kind == "gauss-cc":
             return np.full(2, norm.ppf(1 - self.alpha / 2))
         if self.kind in ("host-cp-sep", "jhc", "jhc-shared", "ctrl"):
+            return self.kvec
+        if self.kind == "jhc-fixed":
             return self.kvec
         return np.zeros(2)
 
@@ -289,3 +295,56 @@ def calibrate_host(cal_pred, kind, alpha, packing_aware=True, iters=3, rng=None,
             S = Sr
             k = np.array([conformal_q(Sr[:, r], alpha / 2) for r in range(2)])
     return k, S, lam
+
+
+def replay_overflow(cal_pred, k, mode="fresh"):
+    """Place the calibration epochs with multiplier k exactly as the policy would at test time
+    (FFD re-packing, or incremental placement from an empty cluster) and return the realised
+    overflow indicator of every host-epoch."""
+    inc = Incremental() if mode == "incremental" else None
+    flags = []
+    for p in cal_pred:
+        if inc is None:
+            a, nh, hm, hv, caps = ffd(p["m"], p["s"] ** 2, k)
+        else:
+            a, nh, hm, hv, caps, _ = inc.step(p["ids"], p["m"], p["s"] ** 2, k)
+        _, over, _, _, _ = host_outcomes(a, nh, p["future"], hm, hv, caps)
+        flags.append(over.any(axis=1))
+    return np.concatenate(flags)
+
+
+def calibrate_decision(cal_pred, alpha, lam, mode="fresh", t_lo=-3.0, t_hi=12.0, iters=12):
+    """Decision-level calibration of the JHC multiplier (JHC-D).
+
+    The margin keeps the joint form k(t) = mu + t * lambda. For a candidate t the calibration
+    epochs are re-placed with k(t) by the same placement procedure used at test time, and the
+    realised host-epoch overflow rate R(t) is measured. Following conformal risk control
+    (Angelopoulos et al., 2024) with a {0,1} loss per host-epoch, t is the smallest value with
+    (N R(t) + 1) / (N + 1) <= alpha, where N is the number of calibrated host-epochs. Overflow is
+    close to non-increasing in t, so t is found by bisection and the upper end of the final
+    bracket is returned. Unlike the score quantile, this targets the overflow of hosts as they are
+    actually filled, which matters when placement leaves hosts below the constraint.
+    Returns k [2], t, and the realised calibration overflow at t.
+    """
+    mu, sc = lam
+
+    def ok(t):
+        f = replay_overflow(cal_pred, mu + t * sc, mode)
+        n = len(f)
+        return (n * f.mean() + 1) / (n + 1) <= alpha, f.mean()
+
+    good_hi, r_hi = ok(t_hi)
+    while not good_hi and t_hi < 200:
+        t_lo, t_hi = t_hi, t_hi * 2
+        good_hi, r_hi = ok(t_hi)
+    good_lo, _ = ok(t_lo)
+    if good_lo:
+        return mu + t_lo * sc, t_lo, None
+    for _ in range(iters):
+        mid = 0.5 * (t_lo + t_hi)
+        g, r = ok(mid)
+        if g:
+            t_hi, r_hi = mid, r
+        else:
+            t_lo = mid
+    return mu + t_hi * sc, t_hi, r_hi

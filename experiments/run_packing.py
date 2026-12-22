@@ -21,8 +21,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from jcp.features import make_epochs  # noqa: E402
 from jcp.forecasters import HGBQuantile, LastPeak, MQMLP, RidgePeak  # noqa: E402
 import jcp.packing as jp  # noqa: E402
-from jcp.packing import (Policy, calibrate_host, calibrate_vm_cp, conformal_q, ffd,  # noqa: E402
-                         host_outcomes, joint_scores)
+from jcp.packing import (Policy, calibrate_decision, calibrate_host, calibrate_vm_cp,  # noqa: E402
+                         conformal_q, ffd, host_outcomes, joint_scores)
 
 Z90 = 1.2815515655446004
 
@@ -43,7 +43,18 @@ def predict_all(model, epochs, req, homo=False):
 
 def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_aware=True, gamma=0.005,
                window=2000, mode="fresh", eta=0.05):
+    t_cal = time.perf_counter()
+    dec_info = {}
+    if kind == "jhc-dec":
+        # decision-level calibration: start from JHC's standardisation, then calibrate the multiplier
+        # on the realised overflow of hosts placed by the test-time procedure
+        _, _, lam0 = calibrate_host(preds_cal, "jhc", alpha, packing_aware=True, mode=mode)
+        kdec, tdec, rdec = calibrate_decision(preds_cal, alpha, lam0, mode=mode)
+        dec_info = dict(t_dec=float(tdec), cal_overflow=float(rdec) if rdec is not None else np.nan)
+        kind = "jhc-fixed"
     pol = Policy(kind, alpha)
+    if kind == "jhc-fixed":
+        pol.kvec = kdec
     inc = jp.Incremental() if mode == "incremental" else None
     vm_q = None
     buf = None
@@ -66,7 +77,9 @@ def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_awar
             pol.kvec = np.clip(pol.kvec * np.exp(eta * (ov_.any(axis=1).mean() - alpha) / alpha), 0.0, 50.0)
     a_t = alpha
     rows = []
+    cal_s = time.perf_counter() - t_cal
     for t, p in enumerate(preds_test):
+        t_dec = time.perf_counter()
         if kind in ("jhc", "jhc-shared") and aci:
             pol.kvec = lam[0] + conformal_q(buf[-window:], float(np.clip(a_t, 1e-3, 0.5))) * lam[1]
         cm, cv = pol.loads(p["m"], p["u"], p["s"], p["sigma"], p["req"], vm_q)
@@ -75,6 +88,7 @@ def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_awar
             assign, nh, hm, hv, caps = ffd(cm, cv, pol.k())
         else:
             assign, nh, hm, hv, caps, migrated = inc.step(p["ids"], cm, cv, pol.k())
+        dec_s = time.perf_counter() - t_dec
         # host scores always use the forecaster's own m and s so ACI sees comparable scores
         hm_s = np.zeros((nh, 2)); hv_s = np.zeros((nh, 2))
         np.add.at(hm_s, assign, p["m"]); np.add.at(hv_s, assign, p["s"] ** 2)
@@ -89,7 +103,8 @@ def run_policy(name, kind, preds_cal, preds_test, alpha, aci=False, packing_awar
                          cap_units=float((caps / jp.CAP).mean(axis=1).sum()), migrated=migrated / len(cm),
                          overflow=err, over_cpu=over[:, 0].mean(), over_mem=over[:, 1].mean(),
                          util_cpu=util[:, 0].mean(), util_mem=util[:, 1].mean(),
-                         k=float(np.max(pol.k())) if np.isfinite(np.max(pol.k())) else np.nan))
+                         k=float(np.max(pol.k())) if np.isfinite(np.max(pol.k())) else np.nan,
+                         decision_s=dec_s, calib_s=cal_s, **dec_info))
     return rows
 
 
@@ -106,7 +121,12 @@ def main():
     ap.add_argument("--mode", choices=["fresh", "incremental"], default="fresh",
                     help="fresh: re-pack every epoch; incremental: keep placements, migrate only on violation")
     ap.add_argument("--hetero", action="store_true", help="heterogeneous hosts from fleet_shapes/fleet_shares in the npz")
-    ap.add_argument("--configs", default="all", help="all | core (skip forecaster and ablation variants)")
+    ap.add_argument("--configs", default="all", help="all | core (skip forecaster and ablation variants) | dec (JHC, JHC-D, controller)")
+    ap.add_argument("--models", default="all", help="all | hgb-q (fit only the HGB-Q forecaster)")
+    ap.add_argument("--budget", type=float, default=0.02, help="incremental placement: migration budget per epoch")
+    ap.add_argument("--gamma", type=float, default=0.005, help="ACI step size")
+    ap.add_argument("--eta", type=float, default=0.05, help="feedback controller gain")
+    ap.add_argument("--cal_last", type=int, default=0, help="use only the last N calibration epochs (0 = all)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
@@ -114,6 +134,7 @@ def main():
     Y, req, t0 = d["Y"], d["req"], int(d["t0"])
     if "cap" in d:
         jp.set_capacity(*d["cap"])
+    jp.MIGRATION_BUDGET = a.budget
     if a.hetero:
         jp.set_fleet(d["fleet_shapes"], d["fleet_shares"])
         print("fleet shapes", d["fleet_shapes"].tolist(), "shares", d["fleet_shares"].round(3).tolist())
@@ -126,6 +147,8 @@ def main():
     tr = [e for e in epochs if e.start < a.train_days * steps_day]
     ca = [e for e in epochs if a.train_days * steps_day <= e.start < (a.train_days + a.cal_days) * steps_day]
     te = [e for e in epochs if e.start >= (a.train_days + a.cal_days) * steps_day]
+    if a.cal_last:
+        ca = ca[-a.cal_last:]
     info = dict(n_vms=int(len(Y)), steps=int(Y.shape[1]), epochs_train=len(tr), epochs_cal=len(ca),
                 epochs_test=len(te), rows_train=int(sum(len(e.idx) for e in tr)),
                 mean_vms_test=float(np.mean([len(e.idx) for e in te])))
@@ -135,12 +158,15 @@ def main():
     all_rows, acc_rows = [], []
     for seed in a.seeds:
         t = time.time()
-        models = {
-            "last-peak": LastPeak().fit(tr, req),
-            "ridge": RidgePeak().fit(tr, req),
-            "hgb-q": HGBQuantile(seed=seed).fit(tr, req),
-            "mq-mlp": MQMLP(seed=seed).fit(tr, req),
-        }
+        if a.models == "hgb-q":
+            models = {"hgb-q": HGBQuantile(seed=seed).fit(tr, req)}
+        else:
+            models = {
+                "last-peak": LastPeak().fit(tr, req),
+                "ridge": RidgePeak().fit(tr, req),
+                "hgb-q": HGBQuantile(seed=seed).fit(tr, req),
+                "mq-mlp": MQMLP(seed=seed).fit(tr, req),
+            }
         print(f"seed {seed}: models fitted in {time.time() - t:.0f}s", flush=True)
         P = {}
         for k, mdl in models.items():
@@ -177,6 +203,15 @@ def main():
             keep = {"request", "point:last-peak", "gauss-cc:ridge", "gauss-cc:mq-mlp", "vm-cp:hgb-q",
                     "host-cp-sep:hgb-q", "jhc:hgb-q", "jhc-noaci:hgb-q", "ctrl:hgb-q"}
             configs = [c for c in configs if c[0] in keep]
+        if a.configs == "dec":
+            configs = [("jhc:hgb-q", "jhc", "hgb-q", dict(aci=True)),
+                       ("jhc-dec:hgb-q", "jhc-dec", "hgb-q", {}),
+                       ("ctrl:hgb-q", "ctrl", "hgb-q", {})]
+        for c in configs:
+            if c[1] == "jhc" and c[3].get("aci"):
+                c[3]["gamma"] = a.gamma
+            if c[1] == "ctrl":
+                c[3]["eta"] = a.eta
         for alpha in a.alphas:
             for name, kind, fc, kw in configs:
                 if kind in ("request", "point") and alpha != a.alphas[0]:

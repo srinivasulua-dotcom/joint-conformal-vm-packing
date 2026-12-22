@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering\footnotesize
+\caption{Run time on one CPU core (Python): calibration once before deployment{,} and placement per hourly epoch{,} means over seeds and $\alpha$. VMs: mean number placed per epoch.}
+\label{tab:runtime}
+\begin{tabular}{lrrrr}
+\toprule
+Setting & VMs & \multicolumn{2}{c}{Calibration (s)} & Placement (ms)\\
+ & & JHC & JHC-D & per epoch\\\midrule
+Google 2011{,} identical hosts{,} re-packing & 3{,}303 & 4.5 & 27.7 & 58\\
+Google 2011{,} mixed hosts{,} incremental & 3{,}303 & 1.1 & 7.1 & 9\\
+Google 2019{,} identical hosts{,} re-packing & 3{,}572 & 3.9 & 25.1 & 52\\
+Google 2019{,} mixed hosts{,} incremental & 3{,}572 & 0.9 & 5.3 & 6\\
+Alibaba 2018{,} re-packing & 2{,}888 & 2.8 & 15.6 & 33\\
+Alibaba 2018{,} incremental & 2{,}888 & 1.2 & 6.7 & 9\\
+\bottomrule
+\end{tabular}
+\end{table}

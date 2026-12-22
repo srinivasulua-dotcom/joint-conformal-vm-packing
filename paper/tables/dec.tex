@@ -1,0 +1,46 @@
+\begin{table*}[t]
+\centering\footnotesize\renewcommand{\arraystretch}{0.92}
+\caption{Decision-level calibration. Realised host overflow (Ovfl.) and hosts or capacity saved relative to request-based packing, in \%, means over five seeds and 72 test epochs, HGB-Q forecasts. Overflow above the target $\alpha$ by more than its 95\% confidence interval is in italics.}
+\label{tab:dec}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{$\alpha=0.01$} & \multicolumn{2}{c}{$\alpha=0.05$} & \multicolumn{2}{c}{$\alpha=0.1$}\\
+Policy & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\% & Ovfl.\,\% & Saved\,\%\\\midrule
+\multicolumn{7}{l}{\textbf{Google 2011, identical hosts, re-packing}}\\
+VM-CP & \textit{1.04} & 37.8 & 2.63 & 52.0 & 2.94 & 53.0\\
+JHC & \textit{1.06} & 47.7 & 4.12 & 56.7 & 8.27 & 58.3\\
+Feedback controller & \textit{1.07} & 48.2 & \textit{5.11} & 57.4 & 10.05 & 58.8\\
+JHC-D (ours) & \textit{1.08} & 48.9 & \textit{5.33} & 57.5 & \textit{10.82} & 59.0\\
+\midrule
+\multicolumn{7}{l}{\textbf{Google 2011, mixed hosts, incremental}}\\
+VM-CP & 0.25 & 35.4 & 0.68 & 48.3 & 0.73 & 49.1\\
+JHC & 0.29 & 47.2 & 1.14 & 54.1 & 2.26 & 55.4\\
+Feedback controller & 0.99 & 53.3 & 4.51 & 56.3 & 6.71 & 57.3\\
+JHC-D (ours) & 0.89 & 53.4 & 4.98 & 56.9 & 9.57 & 58.1\\
+\midrule
+\multicolumn{7}{l}{\textbf{Google 2019, identical hosts, re-packing}}\\
+VM-CP & 0.23 & 29.8 & 0.51 & 45.8 & 0.57 & 46.8\\
+JHC & 0.58 & 50.6 & 3.63 & 54.8 & 7.31 & 56.0\\
+Feedback controller & 0.95 & 51.1 & 4.57 & 54.5 & 7.97 & 55.7\\
+JHC-D (ours) & 1.09 & 52.4 & 5.29 & 55.4 & 9.59 & 56.7\\
+\midrule
+\multicolumn{7}{l}{\textbf{Google 2019, mixed hosts, incremental}}\\
+VM-CP & 0.11 & 28.0 & 0.21 & 44.1 & 0.21 & 45.4\\
+JHC & 0.39 & 53.1 & 1.73 & 55.9 & 4.11 & 57.3\\
+Feedback controller & 0.95 & 54.6 & 2.97 & 56.2 & 3.69 & 56.5\\
+JHC-D (ours) & 0.80 & 54.9 & 5.14 & 58.0 & 8.60 & 59.2\\
+\midrule
+\multicolumn{7}{l}{\textbf{Alibaba 2018, re-packing}}\\
+VM-CP & 0.19 & 67.8 & 0.18 & 68.0 & 0.20 & 68.0\\
+JHC & 0.42 & 69.3 & 1.73 & 69.6 & 2.48 & 69.7\\
+Feedback controller & 1.01 & 69.5 & 3.06 & 69.7 & 3.67 & 69.7\\
+JHC-D (ours) & \textit{1.21} & 69.6 & \textit{5.61} & 69.8 & 9.87 & 69.8\\
+\midrule
+\multicolumn{7}{l}{\textbf{Alibaba 2018, incremental}}\\
+VM-CP & 0.02 & 67.8 & 0.06 & 67.9 & 0.07 & 67.9\\
+JHC & 0.18 & 69.2 & 0.48 & 69.5 & 0.97 & 69.6\\
+Feedback controller & 0.71 & 69.6 & 1.06 & 69.6 & 0.91 & 69.6\\
+JHC-D (ours) & 1.11 & 69.6 & 3.83 & 69.7 & 8.14 & 69.8\\
+\bottomrule
+\end{tabular}
+\end{table*}

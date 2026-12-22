@@ -1,0 +1,127 @@
+               setting  alpha             policy  n_seeds  overflow  overflow_lo  overflow_hi  saved  saved_lo  saved_hi  overflow_p  saved_p  calib_s  decision_s  t_dec    mig
+            google2011   0.01         Controller        5    0.0107       0.0102       0.0112 0.4824    0.4723    0.4933         NaN      NaN   1.3969      0.0582    NaN 0.0000
+            google2011   0.01                JHC        5    0.0106       0.0102       0.0109 0.4772    0.4682    0.4846         NaN      NaN   4.7882      0.0567    NaN 0.0000
+            google2011   0.01              JHC-D        5    0.0108       0.0102       0.0114 0.4895    0.4816    0.4977         NaN      NaN  30.5543      0.0632 1.3865 0.0000
+            google2011   0.01              VM-CP        5    0.0104       0.0100       0.0108 0.3781    0.3724    0.3837         NaN      NaN      NaN         NaN    NaN 0.0000
+            google2011   0.01        JHC-D - JHC        5    0.0002      -0.0006       0.0010 0.0123    0.0044    0.0215      0.8040   0.0256      NaN         NaN    NaN    NaN
+            google2011   0.01 JHC-D - Controller        5    0.0001      -0.0006       0.0007 0.0071    0.0002    0.0139      0.7615   0.0946      NaN         NaN    NaN    NaN
+            google2011   0.01      JHC-D - VM-CP        5    0.0004      -0.0003       0.0010 0.1114    0.1078    0.1154      0.3591   0.0001      NaN         NaN    NaN    NaN
+            google2011   0.05         Controller        5    0.0511       0.0501       0.0521 0.5736    0.5698    0.5775         NaN      NaN   1.3252      0.0539    NaN 0.0000
+            google2011   0.05                JHC        5    0.0412       0.0402       0.0423 0.5673    0.5636    0.5711         NaN      NaN   4.4344      0.0538    NaN 0.0000
+            google2011   0.05              JHC-D        5    0.0533       0.0524       0.0541 0.5754    0.5717    0.5791         NaN      NaN  25.2456      0.0522 1.1572 0.0000
+            google2011   0.05              VM-CP        5    0.0263       0.0255       0.0273 0.5200    0.5155    0.5245         NaN      NaN      NaN         NaN    NaN 0.0000
+            google2011   0.05        JHC-D - JHC        5    0.0121       0.0106       0.0133 0.0081    0.0070    0.0093      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2011   0.05 JHC-D - Controller        5    0.0022       0.0005       0.0038 0.0018    0.0011    0.0025      0.0256   0.0006      NaN         NaN    NaN    NaN
+            google2011   0.05      JHC-D - VM-CP        5    0.0270       0.0257       0.0282 0.0553    0.0544    0.0563      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2011   0.10         Controller        5    0.1005       0.0989       0.1022 0.5879    0.5845    0.5914         NaN      NaN   1.6155      0.0628    NaN 0.0000
+            google2011   0.10                JHC        5    0.0827       0.0801       0.0853 0.5832    0.5800    0.5863         NaN      NaN   4.1657      0.0605    NaN 0.0000
+            google2011   0.10              JHC-D        5    0.1082       0.1054       0.1110 0.5898    0.5864    0.5933         NaN      NaN  27.2696      0.0582 1.2144 0.0000
+            google2011   0.10              VM-CP        5    0.0294       0.0285       0.0303 0.5296    0.5249    0.5344         NaN      NaN      NaN         NaN    NaN 0.0000
+            google2011   0.10        JHC-D - JHC        5    0.0255       0.0231       0.0277 0.0067    0.0062    0.0071      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2011   0.10 JHC-D - Controller        5    0.0077       0.0056       0.0098 0.0019    0.0014    0.0024      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2011   0.10      JHC-D - VM-CP        5    0.0789       0.0759       0.0819 0.0602    0.0586    0.0618      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.01         Controller        5    0.0099       0.0091       0.0107 0.5327    0.5299    0.5357         NaN      NaN   0.3563      0.0091    NaN 0.0311
+google2011-incr-hetero   0.01                JHC        5    0.0029       0.0025       0.0034 0.4719    0.4652    0.4780         NaN      NaN   0.9988      0.0085    NaN 0.0354
+google2011-incr-hetero   0.01              JHC-D        5    0.0089       0.0074       0.0105 0.5343    0.5301    0.5383         NaN      NaN   7.7244      0.0092 0.7148 0.0314
+google2011-incr-hetero   0.01              VM-CP        5    0.0025       0.0020       0.0031 0.3537    0.3483    0.3587         NaN      NaN      NaN         NaN    NaN 0.0359
+google2011-incr-hetero   0.01        JHC-D - JHC        5    0.0060       0.0048       0.0073 0.0624    0.0558    0.0694      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.01 JHC-D - Controller        5   -0.0010      -0.0019       0.0001 0.0016   -0.0032    0.0062      0.1070   0.4543      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.01      JHC-D - VM-CP        5    0.0064       0.0053       0.0075 0.1806    0.1767    0.1846      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.05         Controller        5    0.0451       0.0438       0.0462 0.5632    0.5611    0.5654         NaN      NaN   0.3414      0.0082    NaN 0.0309
+google2011-incr-hetero   0.05                JHC        5    0.0114       0.0101       0.0127 0.5406    0.5387    0.5425         NaN      NaN   1.1643      0.0092    NaN 0.0309
+google2011-incr-hetero   0.05              JHC-D        5    0.0498       0.0457       0.0542 0.5693    0.5660    0.5723         NaN      NaN   6.6257      0.0082 0.6533 0.0308
+google2011-incr-hetero   0.05              VM-CP        5    0.0068       0.0052       0.0086 0.4830    0.4781    0.4879         NaN      NaN      NaN         NaN    NaN 0.0326
+google2011-incr-hetero   0.05        JHC-D - JHC        5    0.0384       0.0350       0.0421 0.0287    0.0261    0.0313      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.05 JHC-D - Controller        5    0.0048       0.0006       0.0091 0.0060    0.0037    0.0081      0.1205   0.0006      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.05      JHC-D - VM-CP        5    0.0431       0.0402       0.0459 0.0863    0.0836    0.0888      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.10         Controller        5    0.0671       0.0649       0.0692 0.5728    0.5713    0.5743         NaN      NaN   0.3347      0.0089    NaN 0.0310
+google2011-incr-hetero   0.10                JHC        5    0.0226       0.0211       0.0243 0.5541    0.5518    0.5560         NaN      NaN   1.0698      0.0088    NaN 0.0310
+google2011-incr-hetero   0.10              JHC-D        5    0.0957       0.0924       0.0992 0.5805    0.5780    0.5827         NaN      NaN   6.9292      0.0092 0.5186 0.0313
+google2011-incr-hetero   0.10              VM-CP        5    0.0073       0.0060       0.0087 0.4909    0.4854    0.4962         NaN      NaN      NaN         NaN    NaN 0.0320
+google2011-incr-hetero   0.10        JHC-D - JHC        5    0.0730       0.0701       0.0761 0.0265    0.0240    0.0287      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.10 JHC-D - Controller        5    0.0286       0.0244       0.0329 0.0078    0.0056    0.0096      0.0001   0.0002      NaN         NaN    NaN    NaN
+google2011-incr-hetero   0.10      JHC-D - VM-CP        5    0.0884       0.0859       0.0909 0.0896    0.0856    0.0937      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.01         Controller        5    0.0095       0.0090       0.0101 0.5114    0.5079    0.5149         NaN      NaN   1.5773      0.0550    NaN 0.0000
+            google2019   0.01                JHC        5    0.0058       0.0050       0.0066 0.5056    0.4987    0.5110         NaN      NaN   4.0245      0.0553    NaN 0.0000
+            google2019   0.01              JHC-D        5    0.0109       0.0093       0.0123 0.5241    0.5202    0.5275         NaN      NaN  25.1863      0.0561 1.0664 0.0000
+            google2019   0.01              VM-CP        5    0.0023       0.0020       0.0027 0.2978    0.2956    0.3000         NaN      NaN      NaN         NaN    NaN 0.0000
+            google2019   0.01        JHC-D - JHC        5    0.0051       0.0038       0.0064 0.0184    0.0145    0.0238      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.01 JHC-D - Controller        5    0.0013       0.0000       0.0026 0.0127    0.0082    0.0170      0.0479   0.0004      NaN         NaN    NaN    NaN
+            google2019   0.01      JHC-D - VM-CP        5    0.0085       0.0070       0.0100 0.2262    0.2223    0.2298      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.05         Controller        5    0.0457       0.0429       0.0485 0.5454    0.5431    0.5476         NaN      NaN   1.2946      0.0445    NaN 0.0000
+            google2019   0.05                JHC        5    0.0363       0.0339       0.0385 0.5477    0.5458    0.5496         NaN      NaN   4.1133      0.0473    NaN 0.0000
+            google2019   0.05              JHC-D        5    0.0529       0.0484       0.0572 0.5541    0.5525    0.5557         NaN      NaN  25.9298      0.0505 1.0510 0.0000
+            google2019   0.05              VM-CP        5    0.0051       0.0043       0.0060 0.4585    0.4571    0.4599         NaN      NaN      NaN         NaN    NaN 0.0000
+            google2019   0.05        JHC-D - JHC        5    0.0166       0.0128       0.0203 0.0063    0.0055    0.0072      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.05 JHC-D - Controller        5    0.0072       0.0044       0.0101 0.0087    0.0071    0.0102      0.0004   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.05      JHC-D - VM-CP        5    0.0477       0.0434       0.0519 0.0956    0.0948    0.0964      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.10         Controller        5    0.0797       0.0754       0.0837 0.5567    0.5556    0.5578         NaN      NaN   1.4280      0.0547    NaN 0.0000
+            google2019   0.10                JHC        5    0.0731       0.0681       0.0781 0.5603    0.5585    0.5621         NaN      NaN   3.5655      0.0454    NaN 0.0000
+            google2019   0.10              JHC-D        5    0.0959       0.0876       0.1040 0.5667    0.5650    0.5684         NaN      NaN  24.2930      0.0498 1.1301 0.0000
+            google2019   0.10              VM-CP        5    0.0057       0.0049       0.0067 0.4679    0.4663    0.4695         NaN      NaN      NaN         NaN    NaN 0.0000
+            google2019   0.10        JHC-D - JHC        5    0.0228       0.0170       0.0290 0.0064    0.0051    0.0078      0.0001   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.10 JHC-D - Controller        5    0.0162       0.0112       0.0211 0.0100    0.0085    0.0114      0.0002   0.0001      NaN         NaN    NaN    NaN
+            google2019   0.10      JHC-D - VM-CP        5    0.0902       0.0821       0.0980 0.0989    0.0977    0.1001      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.01         Controller        5    0.0095       0.0087       0.0104 0.5463    0.5437    0.5490         NaN      NaN   0.3135      0.0065    NaN 0.0235
+google2019-incr-hetero   0.01                JHC        5    0.0039       0.0031       0.0046 0.5309    0.5289    0.5329         NaN      NaN   0.9930      0.0067    NaN 0.0240
+google2019-incr-hetero   0.01              JHC-D        5    0.0080       0.0058       0.0103 0.5488    0.5463    0.5515         NaN      NaN   5.9084      0.0063 0.9360 0.0232
+google2019-incr-hetero   0.01              VM-CP        5    0.0011       0.0007       0.0014 0.2802    0.2764    0.2840         NaN      NaN      NaN         NaN    NaN 0.0258
+google2019-incr-hetero   0.01        JHC-D - JHC        5    0.0041       0.0021       0.0062 0.0180    0.0145    0.0212      0.0026   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.01 JHC-D - Controller        5   -0.0015      -0.0039       0.0007 0.0025   -0.0015    0.0067      0.2769   0.3028      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.01      JHC-D - VM-CP        5    0.0070       0.0049       0.0091 0.2686    0.2628    0.2745      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.05         Controller        5    0.0297       0.0276       0.0318 0.5618    0.5604    0.5633         NaN      NaN   0.2689      0.0055    NaN 0.0232
+google2019-incr-hetero   0.05                JHC        5    0.0173       0.0150       0.0198 0.5590    0.5578    0.5603         NaN      NaN   0.9449      0.0065    NaN 0.0229
+google2019-incr-hetero   0.05              JHC-D        5    0.0514       0.0442       0.0587 0.5796    0.5766    0.5825         NaN      NaN   5.1391      0.0054 0.8635 0.0234
+google2019-incr-hetero   0.05              VM-CP        5    0.0021       0.0015       0.0027 0.4406    0.4382    0.4427         NaN      NaN      NaN         NaN    NaN 0.0245
+google2019-incr-hetero   0.05        JHC-D - JHC        5    0.0340       0.0277       0.0404 0.0205    0.0174    0.0236      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.05 JHC-D - Controller        5    0.0217       0.0154       0.0277 0.0177    0.0146    0.0210      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.05      JHC-D - VM-CP        5    0.0493       0.0424       0.0563 0.1390    0.1363    0.1417      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.10         Controller        5    0.0369       0.0335       0.0400 0.5648    0.5631    0.5665         NaN      NaN   0.2851      0.0058    NaN 0.0235
+google2019-incr-hetero   0.10                JHC        5    0.0411       0.0369       0.0456 0.5728    0.5710    0.5751         NaN      NaN   0.8089      0.0057    NaN 0.0229
+google2019-incr-hetero   0.10              JHC-D        5    0.0860       0.0784       0.0944 0.5917    0.5897    0.5937         NaN      NaN   4.9252      0.0063 0.8884 0.0229
+google2019-incr-hetero   0.10              VM-CP        5    0.0021       0.0015       0.0027 0.4545    0.4519    0.4569         NaN      NaN      NaN         NaN    NaN 0.0246
+google2019-incr-hetero   0.10        JHC-D - JHC        5    0.0449       0.0381       0.0522 0.0189    0.0163    0.0213      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.10 JHC-D - Controller        5    0.0491       0.0411       0.0571 0.0269    0.0240    0.0301      0.0001   0.0001      NaN         NaN    NaN    NaN
+google2019-incr-hetero   0.10      JHC-D - VM-CP        5    0.0839       0.0765       0.0919 0.1372    0.1342    0.1402      0.0001   0.0001      NaN         NaN    NaN    NaN
+               alibaba   0.01         Controller        5    0.0101       0.0091       0.0112 0.6951    0.6943    0.6959         NaN      NaN   0.9088      0.0340    NaN 0.0000
+               alibaba   0.01                JHC        5    0.0042       0.0032       0.0053 0.6925    0.6914    0.6937         NaN      NaN   2.8705      0.0324    NaN 0.0000
+               alibaba   0.01              JHC-D        5    0.0121       0.0107       0.0137 0.6956    0.6949    0.6964         NaN      NaN  14.5490      0.0311 0.9822 0.0000
+               alibaba   0.01              VM-CP        5    0.0019       0.0014       0.0024 0.6775    0.6766    0.6784         NaN      NaN      NaN         NaN    NaN 0.0000
+               alibaba   0.01        JHC-D - JHC        5    0.0080       0.0064       0.0094 0.0031    0.0026    0.0037      0.0001   0.0007      NaN         NaN    NaN    NaN
+               alibaba   0.01 JHC-D - Controller        5    0.0020       0.0004       0.0038 0.0005    0.0003    0.0008      0.0637   0.0033      NaN         NaN    NaN    NaN
+               alibaba   0.01      JHC-D - VM-CP        5    0.0102       0.0089       0.0116 0.0181    0.0179    0.0184      0.0001   0.0007      NaN         NaN    NaN    NaN
+               alibaba   0.05         Controller        5    0.0306       0.0254       0.0356 0.6972    0.6962    0.6981         NaN      NaN   0.9075      0.0342    NaN 0.0000
+               alibaba   0.05                JHC        5    0.0173       0.0152       0.0195 0.6963    0.6955    0.6972         NaN      NaN   2.9109      0.0386    NaN 0.0000
+               alibaba   0.05              JHC-D        5    0.0561       0.0534       0.0586 0.6976    0.6967    0.6985         NaN      NaN  16.6785      0.0322 0.9595 0.0000
+               alibaba   0.05              VM-CP        5    0.0018       0.0013       0.0023 0.6796    0.6786    0.6805         NaN      NaN      NaN         NaN    NaN 0.0000
+               alibaba   0.05        JHC-D - JHC        5    0.0388       0.0361       0.0417 0.0013    0.0011    0.0014      0.0001   0.0006      NaN         NaN    NaN    NaN
+               alibaba   0.05 JHC-D - Controller        5    0.0254       0.0224       0.0286 0.0004    0.0003    0.0006      0.0001   0.0013      NaN         NaN    NaN    NaN
+               alibaba   0.05      JHC-D - VM-CP        5    0.0543       0.0517       0.0567 0.0180    0.0178    0.0182      0.0001   0.0006      NaN         NaN    NaN    NaN
+               alibaba   0.10         Controller        5    0.0367       0.0306       0.0428 0.6974    0.6964    0.6983         NaN      NaN   0.9490      0.0352    NaN 0.0000
+               alibaba   0.10                JHC        5    0.0248       0.0207       0.0287 0.6969    0.6960    0.6977         NaN      NaN   2.6576      0.0378    NaN 0.0000
+               alibaba   0.10              JHC-D        5    0.0987       0.0946       0.1025 0.6978    0.6971    0.6986         NaN      NaN  15.5528      0.0342 0.9771 0.0000
+               alibaba   0.10              VM-CP        5    0.0020       0.0014       0.0026 0.6800    0.6793    0.6808         NaN      NaN      NaN         NaN    NaN 0.0000
+               alibaba   0.10        JHC-D - JHC        5    0.0739       0.0688       0.0791 0.0009    0.0008    0.0012      0.0001   0.0006      NaN         NaN    NaN    NaN
+               alibaba   0.10 JHC-D - Controller        5    0.0620       0.0586       0.0654 0.0004    0.0002    0.0007      0.0001   0.0042      NaN         NaN    NaN    NaN
+               alibaba   0.10      JHC-D - VM-CP        5    0.0967       0.0929       0.1004 0.0178    0.0175    0.0180      0.0001   0.0006      NaN         NaN    NaN    NaN
+          alibaba-incr   0.01         Controller        5    0.0071       0.0062       0.0080 0.6957    0.6945    0.6968         NaN      NaN   0.3943      0.0085    NaN 0.0082
+          alibaba-incr   0.01                JHC        5    0.0018       0.0011       0.0026 0.6921    0.6911    0.6930         NaN      NaN   1.0363      0.0085    NaN 0.0056
+          alibaba-incr   0.01              JHC-D        5    0.0111       0.0095       0.0128 0.6964    0.6955    0.6973         NaN      NaN   6.5560      0.0078 0.7742 0.0083
+          alibaba-incr   0.01              VM-CP        5    0.0002       0.0001       0.0005 0.6778    0.6770    0.6785         NaN      NaN      NaN         NaN    NaN 0.0053
+          alibaba-incr   0.01        JHC-D - JHC        5    0.0093       0.0078       0.0108 0.0043    0.0040    0.0047      0.0001   0.0001      NaN         NaN    NaN    NaN
+          alibaba-incr   0.01 JHC-D - Controller        5    0.0040       0.0024       0.0056 0.0007    0.0004    0.0010      0.0029   0.0019      NaN         NaN    NaN    NaN
+          alibaba-incr   0.01      JHC-D - VM-CP        5    0.0109       0.0094       0.0125 0.0186    0.0184    0.0188      0.0001   0.0007      NaN         NaN    NaN    NaN
+          alibaba-incr   0.05         Controller        5    0.0106       0.0089       0.0122 0.6964    0.6953    0.6974         NaN      NaN   0.4627      0.0083    NaN 0.0083
+          alibaba-incr   0.05                JHC        5    0.0048       0.0038       0.0058 0.6953    0.6941    0.6964         NaN      NaN   1.2990      0.0093    NaN 0.0083
+          alibaba-incr   0.05              JHC-D        5    0.0383       0.0341       0.0424 0.6974    0.6965    0.6983         NaN      NaN   6.6625      0.0074 0.8452 0.0074
+          alibaba-incr   0.05              VM-CP        5    0.0006       0.0003       0.0009 0.6790    0.6780    0.6799         NaN      NaN      NaN         NaN    NaN 0.0041
+          alibaba-incr   0.05        JHC-D - JHC        5    0.0335       0.0297       0.0372 0.0021    0.0018    0.0025      0.0001   0.0007      NaN         NaN    NaN    NaN
+          alibaba-incr   0.05 JHC-D - Controller        5    0.0277       0.0247       0.0308 0.0010    0.0008    0.0012      0.0001   0.0006      NaN         NaN    NaN    NaN
+          alibaba-incr   0.05      JHC-D - VM-CP        5    0.0378       0.0334       0.0419 0.0184    0.0182    0.0187      0.0001   0.0006      NaN         NaN    NaN    NaN
+          alibaba-incr   0.10         Controller        5    0.0091       0.0075       0.0109 0.6964    0.6953    0.6975         NaN      NaN   0.5445      0.0096    NaN 0.0090
+          alibaba-incr   0.10                JHC        5    0.0097       0.0081       0.0113 0.6964    0.6954    0.6973         NaN      NaN   1.2580      0.0097    NaN 0.0088
+          alibaba-incr   0.10              JHC-D        5    0.0814       0.0732       0.0900 0.6977    0.6967    0.6985         NaN      NaN   6.9696      0.0106 0.8298 0.0066
+          alibaba-incr   0.10              VM-CP        5    0.0007       0.0004       0.0010 0.6790    0.6780    0.6799         NaN      NaN      NaN         NaN    NaN 0.0040
+          alibaba-incr   0.10        JHC-D - JHC        5    0.0718       0.0638       0.0803 0.0013    0.0011    0.0015      0.0001   0.0006      NaN         NaN    NaN    NaN
+          alibaba-incr   0.10 JHC-D - Controller        5    0.0723       0.0649       0.0802 0.0012    0.0010    0.0015      0.0001   0.0006      NaN         NaN    NaN    NaN
+          alibaba-incr   0.10      JHC-D - VM-CP        5    0.0807       0.0725       0.0893 0.0186    0.0184    0.0189      0.0001   0.0006      NaN         NaN    NaN    NaN

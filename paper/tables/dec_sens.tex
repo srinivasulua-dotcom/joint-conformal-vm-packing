@@ -1,0 +1,22 @@
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Sensitivity on Google 2011 with mixed hosts and incremental placement, $\alpha=0.05$: host overflow and capacity saved (\%), means over seeds 0--2 and 72 test epochs. Default: migration budget 2\%, $\eta=0.05$, $\gamma=0.005$, 24 calibration epochs. One setting is changed at a time; JHC-D has no online step, so $\eta$ and $\gamma$ affect only the controller and JHC.}
+\label{tab:sens}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{JHC} & \multicolumn{2}{c}{Controller} & \multicolumn{2}{c}{JHC-D}\\
+Setting & Ovfl. & Saved & Ovfl. & Saved & Ovfl. & Saved\\\midrule
+Default & 1.16 & 53.9 & 4.49 & 56.3 & 5.07 & 56.9\\
+Migration budget 0.5\% & 0.85 & 51.6 & 3.76 & 55.3 & 4.38 & 55.8\\
+Migration budget 1\% & 1.07 & 53.0 & 4.26 & 56.1 & 5.07 & 56.6\\
+Migration budget 5\% & 1.41 & 54.4 & 4.67 & 56.2 & 4.91 & 56.6\\
+Controller gain $\eta=0.02$ & 1.16 & 53.9 & 3.47 & 55.9 & 5.07 & 56.9\\
+Controller gain $\eta=0.1$ & 1.16 & 53.9 & 4.93 & 56.6 & 5.07 & 56.9\\
+Controller gain $\eta=0.2$ & 1.16 & 53.9 & 5.11 & 56.5 & 5.07 & 56.9\\
+ACI step $\gamma=0.001$ & 1.09 & 53.7 & 4.49 & 56.3 & 5.07 & 56.9\\
+ACI step $\gamma=0.02$ & 1.50 & 54.3 & 4.49 & 56.3 & 5.07 & 56.9\\
+Calibration on last 12 epochs & 1.23 & 54.1 & 4.18 & 56.4 & 3.68 & 56.1\\
+Calibration on last 6 epochs & 1.14 & 54.0 & 3.97 & 56.2 & 3.73 & 56.3\\
+\bottomrule
+\end{tabular}
+\end{table}

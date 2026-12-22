@@ -1,0 +1,5 @@
+fleet shapes [[0.5, 0.4995], [0.5, 0.2493], [0.5, 0.749], [1.0, 1.0]] shares [0.543, 0.312, 0.081, 0.064]
+host capacity [0.5    0.4995]
+{"n_vms": 3319, "steps": 2304, "epochs_train": 90, "epochs_cal": 24, "epochs_test": 72, "rows_train": 295549, "mean_vms_test": 3302.9583333333335}
+seed 1: models fitted in 208s
+seed 1: done in 246s

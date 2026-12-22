@@ -1,0 +1,9 @@
+{
+ "n_vms": 3319,
+ "steps": 2304,
+ "epochs_train": 90,
+ "epochs_cal": 12,
+ "epochs_test": 72,
+ "rows_train": 295549,
+ "mean_vms_test": 3302.9583333333335
+}

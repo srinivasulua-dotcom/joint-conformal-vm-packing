@@ -38,7 +38,7 @@ def cell(r, a, bold_ok=True):
 def table(rows, caption, label, path, traces=TRACES):
     S = {ds: pd.read_csv(f"{RES}/{ds}/summary.csv") for ds, _ in traces}
     alphas = sorted(S[traces[0][0]].alpha.unique())
-    lines = ["\\begin{table*}[p]", "\\centering\\footnotesize\\renewcommand{\\arraystretch}{0.92}", f"\\caption{{{caption}}}", f"\\label{{{label}}}",
+    lines = ["\\begin{table*}[p]", "\\centering\\footnotesize\\renewcommand{\\arraystretch}{0.92}\\setlength{\\tabcolsep}{4pt}", f"\\caption{{{caption}}}", f"\\label{{{label}}}",
              "\\begin{tabular}{l" + "rr" * len(alphas) + "}", "\\toprule"]
     for ds, name in traces:
         if ds == traces[0][0]:
