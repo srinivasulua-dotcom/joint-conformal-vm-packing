@@ -71,6 +71,7 @@ Split conformal prediction gives finite-sample coverage for exchangeable data~\c
 
 \section{Problem and method}
 \label{sec:method}
+This section defines the packing problem and the calibrated margin. Figure~\ref{fig:arch} shows how the parts fit together. Once per calibration day, per-VM median and spread forecasts are produced (Section~\ref{sec:forecasts}), calibration hosts are formed by the same placement procedure that will be used in operation, and the margin multiplier is set either from the conformal quantile of a joint host score (JHC, Sections~\ref{sec:score} and~\ref{sec:online}) or from the replayed overflow of the placed hosts (JHC-D, Section~\ref{sec:jhcd}). In every hourly epoch, the packer admits a VM to a host only if the host's calibrated constraint still holds, and realised overflow can update the multiplier online.
 
 \begin{figure*}[t]
 \centering
@@ -80,16 +81,18 @@ Split conformal prediction gives finite-sample coverage for exchangeable data~\c
 \end{figure*}
 
 \subsection{Setting}
-Figure~\ref{fig:arch} gives an overview of the method. Time is divided into hourly decision epochs. At epoch $t$, a set $V_t$ of active VMs must be placed on identical hosts with capacity $C=(C^{\mathrm{cpu}},C^{\mathrm{mem}})$. VM $i$ has a request $q_i\in\mathbb{R}^2_{+}$ and, during the epoch, a usage path $y_{i,\tau}\in\mathbb{R}^2_{+}$ at five-minute steps $\tau=1,\dots,H$. A placement assigns each VM to one host. Host $h$ with VM set $G_h$ \emph{overflows} if its realised aggregate peak exceeds capacity in any resource:
+Time is divided into hourly decision epochs. At epoch $t$, a set $V_t$ of active VMs must be placed on identical hosts with capacity $C=(C^{\mathrm{cpu}},C^{\mathrm{mem}})$. VM $i$ has a request $q_i\in\mathbb{R}^2_{+}$ and, during the epoch, a usage path $y_{i,\tau}\in\mathbb{R}^2_{+}$ at five-minute steps $\tau=1,\dots,H$. A placement assigns each VM to one host. Host $h$ with VM set $G_h$ \emph{overflows} if its realised aggregate peak exceeds capacity in any resource:
 \begin{equation}
 A_h^r=\max_{\tau}\sum_{i\in G_h} y_{i,\tau}^r, \qquad \text{overflow}_h=\mathbb{1}\{\exists r: A_h^r> C^r\}.
 \end{equation}
 The goal is to use as few hosts as possible while keeping $\Pr(\text{overflow}_h)\le\alpha$ for a target risk level $\alpha$.
 
 \subsection{Per-VM quantile forecasts}
+\label{sec:forecasts}
 The method needs, for each VM and resource, a median $m_i^r$ and an upper quantile $u_i^r\ge m_i^r$ (here the 0.9-quantile) of the next-hour peak; the spread $s_i^r=u_i^r-m_i^r$ is a per-VM, per-resource scale of uncertainty. Any quantile forecaster can supply them. We use two: gradient-boosted quantile regression (HGB-Q), one model per resource and quantile, and a multi-output quantile multilayer perceptron (MQ-MLP) that predicts both quantiles of both resources at once, with $u\ge m$ enforced by a softplus offset, trained with the pinball loss. Both take the last six hours of CPU and memory usage (as fractions of the request), summary statistics and time of day. Point forecasters (ridge, last-hour peak) are given a constant spread from their training residuals.
 
 \subsection{Joint host-level score and packing constraint}
+\label{sec:score}
 For a host $h$, let $M_h^r=\sum_{i\in G_h}m_i^r$ and $S_h^r=\big(\sum_{i\in G_h}(s_i^r)^2\big)^{1/2}$, and define the per-resource host score $z_h^r=(A_h^r-M_h^r)/S_h^r$. Given centres $\mu^r$ and positive scales $\lambda^r$, the standardised joint host-level score is
 \begin{equation}
 \label{eq:score}
@@ -111,6 +114,7 @@ If $\sigma_h\le q$ then $z_h^r\le \mu^r+q\lambda^r=k^r$, so $A_h^r\le M_h^r+k^rS
 The centres and scales let the two resources carry different margins: on a trace where memory is the binding resource, a single shared multiplier would force the same margin onto CPU. On one half of the calibration hosts we set $\mu^r$ to the median of $z^r$ and $\lambda^r$ to the gap between its $(1-\alpha)$ conformal quantile and that median; on the other half we set $q$ to the $(1-\alpha)$ conformal quantile of $\sigma$. (Host scores are often negative, because the sum of per-VM peak medians exceeds the peak of their sum, so a pure rescaling without a centre is unstable.) Because $\mu$ and $\lambda$ are fixed before $q$ is computed, split conformal theory applies to $\sigma$: if a test host's score is exchangeable with those of the second half, $\Pr(\sigma_h>q)\le\alpha$~\cite{angelopoulos2023gentle}, and so the host overflow probability is at most $\alpha$. Unlike per-resource calibration at $\alpha/2$ each (Bonferroni), no part of the risk budget is lost when overflows of the two resources occur on the same hosts.
 
 \subsection{Packing-aware calibration and online adaptation}
+\label{sec:online}
 Exchangeability is plausible only if calibration hosts are formed the way test hosts are: First-Fit Decreasing deliberately fills hosts to the edge of~\eqref{eq:constraint}, and random groups of VMs do not look like that. We therefore pack the calibration epochs with the policy itself, compute the scores of the resulting hosts, recompute $\lambda$ and $q$, and repeat this fixed-point step three times, starting from $k^r=2$. During operation, workloads drift, so we apply adaptive conformal inference~\cite{gibbs2021aci}: after each epoch, with realised host overflow fraction $e_t$, the working level is updated as $\alpha_{t+1}=\alpha_t+\gamma(\alpha-e_t)$ and $q_{t+1}$ is the $(1-\alpha_{t+1})$ conformal quantile of the most recent $W$ joint scores, with $\mu$ and $\lambda$ held fixed. We use $\gamma=0.005$ and $W=2000$. ACI's guarantee is on the long-run average overflow rate rather than per epoch.
 
 \begin{algorithm}[t]
