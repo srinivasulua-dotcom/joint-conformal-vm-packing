@@ -76,7 +76,7 @@ This section defines the packing problem and the calibrated margin. Figure~\ref{
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figs/fig_architecture.png}
-\caption{Architecture of host-level calibrated packing. Top: once per calibration day, per-VM median and spread forecasts are computed, calibration hosts are formed by the deployed placement procedure, and the margin multiplier $k^r$ is set either from the conformal quantile of the joint host score (JHC) or from the replayed overflow of placed hosts (JHC-D, Section~\ref{sec:jhcd}). Bottom: every hour, the packer admits a VM to a host only if the constraint~\eqref{eq:constraint} holds, hosts run, and realised overflow can update the multiplier online (ACI or the feedback controller).}
+\caption{Architecture of host-level calibrated packing. Top, once per calibration day: VM telemetry (1) feeds per-VM median and spread forecasts of the next-hour CPU and memory peaks (2); the calibration day is placed by the same procedure as in operation (3), and the margin multiplier $k^r$ is set from the conformal quantile of the joint host score (JHC) or from the replayed overflow of the placed hosts (JHC-D, Section~\ref{sec:jhcd}) (4); an online update (5) can adjust it after each epoch. Bottom, every hourly epoch: with the forecasts for the active VMs (6), a VM is admitted to a host only if the constraint~\eqref{eq:constraint} holds for every resource (7); VMs are re-packed or kept and migrated on violation (8); the hosts run (9), and a host overflows if its realised aggregate peak exceeds capacity in any resource (10), which is fed back to the online update.}
 \label{fig:arch}
 \end{figure*}
 
