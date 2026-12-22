@@ -53,6 +53,8 @@ This work is part of a doctoral study on forecast-driven, risk-aware resource ma
 
 \section{Related work}
 \label{sec:related}
+We review four lines of work: how production clusters overcommit, how workloads are forecast, how forecasts are turned into decisions, and how calibrated bounds have been used for provisioning, followed by the conformal methods we build on.
+
 
 \paragraph{Overcommitment and consolidation in practice}
 Production cluster managers overcommit by design: Borg reclaims resources that tasks request but do not use~\cite{verma2015borg}, Autopilot sets container limits from usage histories with recommenders tuned on the fleet~\cite{rzadca2020autopilot}, and Resource Central predicts VM behaviour, including utilisation percentiles, to guide oversubscription in Azure~\cite{cortez2017rc}. Bashir et al.~\cite{bashir2021limit} showed that predicting the peak of a machine's aggregate usage, rather than summing per-task limits, permits much more overcommitment at the same violation rate; their peak predictors are heuristics without a coverage guarantee. Energy-aware VM consolidation heuristics~\cite{beloglazov2012fgcs,beloglazov2012ccpe} decide when to migrate VMs from overloaded or underloaded hosts from utilisation thresholds and history. Stochastic bin packing formulates consolidation with random demands as a chance-constrained problem, typically with Gaussian effective sizes~\cite{wang2011sbp,breitgand2012risk}. Our method keeps the aggregate view of peak-prediction overcommitment but sets the margin so that the host overflow probability has a distribution-free bound.
@@ -148,6 +150,8 @@ Conformal risk control guarantees $\mathbb{E}[\text{loss}]\le\alpha$ when the lo
 
 \section{Experimental setup}
 \label{sec:setup}
+This section describes the traces, host shapes and placement modes, the evaluation protocol, the forecasters, the policies compared and the metrics.
+
 
 \paragraph{Traces}
 We use three public production traces that record both CPU and memory usage at fine granularity.
@@ -172,6 +176,8 @@ Host overflow rate (share of host-hours in which any resource exceeds capacity),
 
 \section{Results}
 \label{sec:results}
+We first report forecast accuracy and the main comparison with identical hosts and full re-packing (Fig.~\ref{fig:main}, Table~\ref{tab:main}), then robustness to mixed host shapes and incremental placement (Table~\ref{tab:robust}), decision-level calibration with paired significance tests (Fig.~\ref{fig:dec}, Tables~\ref{tab:dec} and~\ref{tab:paired}), sensitivity, run time and ablations. Unless stated otherwise, numbers are means over five seeds and 72 hourly test epochs, and overflow is the share of host-hours in which any resource exceeded capacity.
+
 
 \begin{figure*}[t]
 \centering
