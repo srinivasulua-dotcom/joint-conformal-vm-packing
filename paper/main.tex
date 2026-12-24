@@ -49,7 +49,7 @@ The contributions are:
 \item Packing-aware calibration and online adaptation with adaptive conformal inference, for when the packer itself chooses host groups and workloads drift, and a decision-level calibration (JHC-D) that sets the margin from the realised overflow of hosts placed by the deployed procedure, in the manner of conformal risk control~\cite{angelopoulos2024crc}, for placement that does not fill hosts to their limit (Section~\ref{sec:jhcd}).
 \item A reproducible evaluation on the Google 2011, Google 2019 and Alibaba 2018 cluster traces against request-based packing, point-forecast packing, summed per-VM conformal bounds, Gaussian chance constraints, per-resource host-level calibration and an online feedback controller, with four forecasters, mixed host shapes, incremental placement and ablations (Section~\ref{sec:results}). It shows where host-level margins pay off (heterogeneous workloads), when feedback control is preferable to conformal calibration (incremental placement), that decision-level calibration recovers the capacity that the conformal bound leaves unused under incremental placement, at the cost of a slight overshoot of the target, and that the joint, packing-aware and adaptive refinements did not add measurable gains on these traces. Differences are tested with block-bootstrap confidence intervals and Wilcoxon signed-rank tests, and run times are reported.
 \end{enumerate}
-This work is part of a doctoral study on forecast-driven, risk-aware resource management for cloud and edge computing. Our earlier comparative study of AI-driven workload prediction models~\cite{kumar2026workload} compared forecasters by their point accuracy; here the forecasts carry calibrated uncertainty and are judged by the placement decisions they support. A companion paper applies the same principle, calibrating the aggregate rather than its parts, to scheduling compute on on-site photovoltaic power~\cite{lakshetty2026pvsurplus}.
+This work is part of a doctoral study on forecast-driven, risk-aware resource management for cloud and edge computing. Here the forecasts carry calibrated uncertainty and are judged by the placement decisions they support rather than by their point accuracy. A companion paper applies the same principle, calibrating the aggregate rather than its parts, to scheduling compute on on-site photovoltaic power~\cite{lakshetty2026pvsurplus}.
 
 \section{Related work}
 \label{sec:related}
@@ -270,4 +270,7 @@ Code, configurations and per-epoch results: \url{https://github.com/srinivasulua
 
 \bibliographystyle{elsarticle-num}
 \bibliography{refs}
+\clearpage
+\input{bios}
+
 \end{document}
